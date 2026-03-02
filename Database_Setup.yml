@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: PlagiatriAI_SQLServer
+    restart: unless-stopped
+    ports:
+      - "1433:1433"
+    environment:
+      SA_USERNAME: "DEIN_USERNAME"       # <-- hier anpassen
+      SA_PASSWORD: "DEIN_PASSWORT!"      # <-- hier anpassen (mind. 8 Zeichen, Groß-/Kleinbuchstaben, Zahl & Sonderzeichen)
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+
+volumes:
+  sqlserver_data:
