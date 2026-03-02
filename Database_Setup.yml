@@ -8,8 +8,7 @@ services:
     ports:
       - "1433:1433"
     environment:
-      SA_USERNAME: "DEIN_USERNAME"       # <-- hier anpassen
-      SA_PASSWORD: "DEIN_PASSWORT!"      # <-- hier anpassen (mind. 8 Zeichen, Groß-/Kleinbuchstaben, Zahl & Sonderzeichen)
+      SA_PASSWORD: "StarkesPasswort123!"
       ACCEPT_EULA: "Y"
       MSSQL_PID: "Express"
     volumes:
