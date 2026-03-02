@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: PlagiatriAI_MySQL
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "MyPass123!"
+      MYSQL_DATABASE: "plagiatriai"
+      MYSQL_USER: "root_user"
+      MYSQL_PASSWORD: "MyPass123!"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+volumes:
+  mysql_data:
