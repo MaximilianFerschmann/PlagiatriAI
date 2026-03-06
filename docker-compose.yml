@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+
+  # ── Datenbank ──────────────────────────────────────────────
+  mysql:
+    image: mysql:8.0
+    container_name: PlagiatriAI_MySQL
+    restart: unless-stopped
+#    expose:
+#      - "3306"  # nur intern erreichbar
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "MyPass123!"
+      MYSQL_DATABASE: "plagiatriai"
+      MYSQL_USER: "root_user"
+      MYSQL_PASSWORD: "MyPass123!"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - PlagiatriAI
+
+  # ── Python Backend ─────────────────────────────────────────
+  backend:
+    image: python:3.12-slim
+    container_name: PlagiatriAI_Backend
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+#    expose:
+#      - "8000"  # nur intern erreichbar, NICHT von außen
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mysql
+    command: >
+      sh -c "pip install -r requirements.txt &&
+             uvicorn main:app --host 0.0.0.0 --port 8000"
+    networks:
+      - PlagiatriAI
+
+  # ── Nginx Frontend + Reverse Proxy ─────────────────────────
+  frontend:
+    image: nginx:alpine
+    container_name: PlagiatriAI_Frontend
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    ports:
+      - "80:80"   # einziger von außen erreichbarer Port
+    depends_on:
+      - backend
+    networks:
+      - PlagiatriAI
+
+volumes:
+  mysql_data:
+
+networks:
+  PlagiatriAI:
+    driver: bridge
