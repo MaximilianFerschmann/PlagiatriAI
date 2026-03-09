@@ -1,7 +1,18 @@
 from fastapi import FastAPI
+from starlette.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
-app = FastAPI()  # ← "app" muss genau so heißen!
+app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-@app.get("/api/hello")
-def hello():
-    return {"message": "Hallo von Backend!"}
+class AnalyseRequest(BaseModel):
+    text: str
+
+@app.post("/api/getAnalyse")
+def analyse(request: AnalyseRequest):
+    return {"message": "Hallo von Backend!", "text": request.text}
