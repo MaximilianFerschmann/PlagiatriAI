@@ -6,7 +6,7 @@ conn = mysql.connector.connect(
     host="localhost",
     user="root",
     password="MyPass123!",
-    database="plagiatrai"
+    database="plagiatriai"
 )
 cur = conn.cursor()
 
