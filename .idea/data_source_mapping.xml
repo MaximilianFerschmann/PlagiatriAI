@@ -3,5 +3,6 @@
   <component name="DataSourcePerFileMappings">
     <file url="file://$PROJECT_DIR$/Database_setUp/Create.sql" value="ba61a3d5-258c-4b7d-9711-95e93ff9d97b" />
     <file url="file://$PROJECT_DIR$/Database_setUp/Insert_Dataset.py" value="ba61a3d5-258c-4b7d-9711-95e93ff9d97b" />
+    <file url="file://$PROJECT_DIR$/backend/model.py" value="ba61a3d5-258c-4b7d-9711-95e93ff9d97b" />
   </component>
 </project>
