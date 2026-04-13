@@ -3,6 +3,4 @@ __pycache__/
 .idea/
 .vscode/
 .env
-model.pkl
 venv/
-backend/model.pkl
