@@ -1,4 +1,3 @@
-// Tabs
 function switchTab(t, el) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   el.classList.add('active');
@@ -6,12 +5,10 @@ function switchTab(t, el) {
   document.getElementById('tab-file').style.display = t === 'file' ? 'block' : 'none';
 }
 
-// Char count
 function updateCount(ta) {
   document.getElementById('charCount').textContent = ta.value.length + ' Zeichen';
 }
 
-// Drag & Drop
 function dv(e, on) {
   e.preventDefault();
   document.getElementById('dropZone').classList.toggle('over', on);
@@ -26,7 +23,6 @@ function filePicked(i) {
   if (i.files.length) document.getElementById('fileLabel').textContent = '📄 ' + i.files[0].name;
 }
 
-// Progress bar helper
 function runProgress(steps, onDone) {
   const fill = document.getElementById('progFill');
   const lbl  = document.getElementById('progLabel');
@@ -43,7 +39,6 @@ function runProgress(steps, onDone) {
   }, 380);
 }
 
-// Main analyse — calls getAnalyse() from API_Client.js
 async function analyse() {
   const text = document.getElementById('mainText').value.trim();
   const prog  = document.getElementById('prog');
@@ -71,7 +66,7 @@ async function analyse() {
   runProgress(steps, async () => {
     prog.classList.remove('show');
     try {
-      // Echter API-Call via API_Client.js
+      
       const data = await getAnalyse(text);
       showResults(data);
     } catch (e) {
@@ -81,10 +76,9 @@ async function analyse() {
   });
 }
 
-// Render results from backend response
 function showResults(data) {
-  // Erwartet: { plagiat_score, ki_score, matches: [{name, score}], heatmap_text }
-  // Fallback auf Demo-Werte falls Backend noch nicht fertig
+  
+  
   const plag = data?.plagiat_score  ?? Math.floor(Math.random() * 30) + 5;
   const ai   = data?.ki_score       ?? Math.floor(Math.random() * 25) + 8;
   const orig = 100 - plag - ai;
@@ -93,7 +87,7 @@ function showResults(data) {
   document.getElementById('sPlag').textContent = plag + '%';
   document.getElementById('sAI').textContent   = ai   + '%';
 
-  // Heatmap
+  
   const rawText = data?.heatmap_text
     ?? document.getElementById('mainText').value.trim()
     ?? 'Dieser Text wurde analysiert.';
@@ -106,7 +100,7 @@ function showResults(data) {
   });
   document.getElementById('heatText').innerHTML = html;
 
-  // Quellen
+  
   const matches = data?.matches ?? [
     { name: 'source-00042.txt',            score: plag },
     { name: 'source-00137.txt',            score: Math.floor(plag * .5) },
