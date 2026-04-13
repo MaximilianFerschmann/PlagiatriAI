@@ -39,7 +39,7 @@ image::1776081885834_image.png[Zeiterfassungs-Dashboard, 800, align=center]
 
 === Team-Übersicht
 
-image::1776081904502_image.png[Team-Aktivitäten, 800, align=center]
+image::Arbeitszeit.png[Team-Aktivitäten, 800, align=center]
 
 ==== Benjamin Huskic-Santic (B)
 * **Letzte Aktivität**: Frontend UI/UX Design
@@ -133,8 +133,6 @@ image::1776081738226_image.png[Git-Commit-Verlauf, 800, align=center]
 === Versionskontrolle
 * **Git**: Repository-Management
 * **.gitignore**: Dateien ausgeschlossen von Versionskontrolle
-
----
 
 == Fazit und Ausblick
 
