@@ -1,0 +1,152 @@
+= Monatsbericht März PlagiatriAI
+:author: Maximilian Ferschmann
+:date: März 2026
+:doctype: article
+:toc: left
+:toc-title: Inhaltsverzeichnis
+:toclevels: 3
+:numbered:
+:icons: font
+:imagesdir: ./
+:experimental:
+
+== Zusammenfassung
+
+* Projektleiter: Maximilian Ferschmann
+* Projektteam: Daniel Schachner, Benjamin Huskic-Santic
+
+Dieser Bericht dokumentiert die Fortschritte des Schulprojekts PlagiatriAI für den Monat März 2026. Das Projekt hat in diesem Zeitraum erhebliche Fortschritte gemacht, mit der Implementierung mehrerer kritischer Funktionen.
+
+=== Projektübersicht
+
+Das PlagiatriAI-Projekt ist eine Anwendung zur Plagiatserkennung und -analyse mit folgenden Kernkomponenten:
+
+* Backend-API für Plagiaterkennung
+* Frontend-Benutzeroberfläche
+* Machine-Learning-Modell für Analysefunktionen
+* Datenbankinfrastruktur für Datenverwaltung
+
+---
+
+== Zeiterfassung und Leistungen
+
+=== Gesamtarbeitszeit
+
+image::1776081885834_image.png[Zeiterfassungs-Dashboard, 800, align=center]
+
+
+== Team-Aktivitäten
+
+=== Team-Übersicht
+
+image::1776081904502_image.png[Team-Aktivitäten, 800, align=center]
+
+==== Benjamin Huskic-Santic (B)
+* **Letzte Aktivität**: Frontend UI/UX Design
+
+==== Maximilian Ferschmann (MA)
+* **Aktivitäten**: Datenbank aufgesetzt,  KI-Modell erstellen (backend)
+
+==== Daniel Schachner (D)
+* **Letzte Aktivität**: Server-Client Kommunikation
+
+---
+
+== Git-Commit-Verlauf und Entwicklungsfortschritt
+
+=== Repository-Historie
+
+image::1776081738226_image.png[Git-Commit-Verlauf, 800, align=center]
+
+---
+
+=== Implementierte Features
+
+==== Backend-Implementierung (Februar-März)
+
+*  Database Setup Implementation
+*  Post Route Backend finished
+*  Server Setup finished
+*  Database finished, dataset inserted
+*  Every File for Database setup finished
+*  Post-routes backend finished
+*  Model ready for training
+*  Server ready for analyse
+
+
+==== Frontend-Implementierung (März)
+*  Frontend UI komplett - Erstelle der Benutzeroberfläche
+*  Frontend UI komplett part 2 - Zweiter Teil der UI
+*  Implement analysis UI and API client integration
+*  Analyse-request function frontend finished
+
+== Meilensteine und Projektziele
+
+=== Abgeschlossene Meilensteine
+
+[cols="2,3,1"]
+|===
+| Meilenstein | Beschreibung | Status
+
+| Datenbank-Setup
+| Vollständige Implementierung der Datenbankstruktur
+|  Abgeschlossen
+
+| Server-Setup
+| Backend-Server initialisiert und konfiguriert
+|  Abgeschlossen
+
+| Datensatz
+| Trainings- und Testdatensätze in die Datenbank eingefügt
+|  Abgeschlossen
+
+| Backend-API
+| POST-Route und API-Endpoints implementiert
+|  Abgeschlossen
+
+| Frontend-UI
+| Benutzeroberfläche entwickelt und bereinigt
+|  Abgeschlossen
+
+| Analyse-Funktion
+| Frontend-Anfragefunktion für Plagiatanalyse (UI)
+|  Abgeschlossen
+
+|===
+
+== Technischer Stack
+
+=== Frontend
+* **HTML/CSS/JavaScript**: Benutzeroberfläche
+* **main.js**: Clientseitige Logik
+* **index.html**: Hauptseite
+
+=== Backend
+* **Python**: Server-Implementierung
+* **model.py**: KI-Modell-Integration
+* **requirements.txt**: Python-Abhängigkeiten
+
+=== Datenbank
+* **Database_Setup.yml**: Datenbank-Konfiguration
+* Struktur für Plagiaterkennung und Datenverwaltung
+
+=== Versionskontrolle
+* **Git**: Repository-Management
+* **.gitignore**: Dateien ausgeschlossen von Versionskontrolle
+
+---
+
+== Fazit und Ausblick
+
+=== Erreichte Ziele
+
+Das Projektteam hat im März 2026 folgende Fortschritte gemacht:
+
+* **25+** Commits mit funktionalen Verbesserungen
+* Alle kritischen Komponenten (Datenbank, Backend, Frontend) implementiert
+* KI-Modell erfolgreich in das System integriert
+
+=== Nächste Schritte
+
+1. **KI Training**: Model starten
+2. **UI/UX**: Datei upload integrieren, etc.
