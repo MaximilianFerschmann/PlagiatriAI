@@ -92,13 +92,26 @@ def train_incremental():
     print(f"\n\nTraining abgeschlossen!")
 
     print("\n── Evaluation (letzter Chunk) ──────────────")
-    X_eval = vectorizer.transform(eval_texts)
-    y_pred = model.predict(X_eval)
-    print(f"Accuracy: {accuracy_score(eval_labels, y_pred):.2%}\n")
-    print(classification_report(
-        eval_labels, y_pred,
-        target_names=["Mensch (source)", "KI (suspicious)"]
-    ))
+    if len(eval_texts) > 0:
+        X_eval = vectorizer.transform(eval_texts)
+        y_pred = model.predict(X_eval)
+        print(f"Accuracy: {accuracy_score(eval_labels, y_pred):.2%}\n")
+        unique_labels = sorted(list(set(eval_labels)))
+        target_names = ["Mensch (source)", "KI (suspicious)"]
+        # Only use target names that are actually present in the eval set if needed
+        # but classification_report usually wants all target names if possible.
+        # If only one class is present, we handle it:
+        labels_to_show = [0, 1]
+        try:
+            print(classification_report(
+                eval_labels, y_pred,
+                labels=labels_to_show,
+                target_names=target_names
+            ))
+        except Exception as e:
+            print(f"Evaluation konnte nicht vollständig gedruckt werden: {e}")
+    else:
+        print("Keine Evaluationsdaten im letzten Chunk.")
 
     return vectorizer, model
 

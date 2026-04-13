@@ -66,10 +66,6 @@ async function analyse() {
   runProgress(steps, async () => {
     prog.classList.remove('show');
     try {
-<<<<<<< HEAD
-      
-=======
->>>>>>> 1d5170ce79b042e84602151bc5acc3a62233cac8
       const data = await getAnalyse(text);
       showResults(data);
     } catch (e) {
@@ -80,52 +76,37 @@ async function analyse() {
 }
 
 function showResults(data) {
-<<<<<<< HEAD
-  
-  
-=======
->>>>>>> 1d5170ce79b042e84602151bc5acc3a62233cac8
-  const plag = data?.plagiat_score  ?? Math.floor(Math.random() * 30) + 5;
-  const ai   = data?.ki_score       ?? Math.floor(Math.random() * 25) + 8;
-  const orig = 100 - plag - ai;
+  if (data.error) {
+    const err = document.getElementById('errMsg');
+    err.textContent = data.error;
+    err.classList.add('show');
+    return;
+  }
 
-  document.getElementById('sOrig').textContent = orig + '%';
-  document.getElementById('sPlag').textContent = plag + '%';
-  document.getElementById('sAI').textContent   = ai   + '%';
+  const plag = data.plagiat_score ?? 0;
+  const ai   = data.ki_score       ?? 0;
+  const orig = Math.max(0, 100 - plag - ai);
 
-<<<<<<< HEAD
-  
-=======
->>>>>>> 1d5170ce79b042e84602151bc5acc3a62233cac8
-  const rawText = data?.heatmap_text
-    ?? document.getElementById('mainText').value.trim()
-    ?? 'Dieser Text wurde analysiert.';
-  const words = rawText.split(' ');
-  let html = '';
-  words.forEach((w, i) => {
-    if (i % 11 === 3 || i % 11 === 4) html += `<span class="hi">${w}</span> `;
-    else if (i % 8 === 6)              html += `<span class="md">${w}</span> `;
-    else                               html += w + ' ';
-  });
-  document.getElementById('heatText').innerHTML = html;
+  document.getElementById('sOrig').textContent = Math.round(orig) + '%';
+  document.getElementById('sPlag').textContent = Math.round(plag) + '%';
+  document.getElementById('sAI').textContent   = Math.round(ai)   + '%';
 
-<<<<<<< HEAD
-  
-=======
->>>>>>> 1d5170ce79b042e84602151bc5acc3a62233cac8
-  const matches = data?.matches ?? [
-    { name: 'source-00042.txt',            score: plag },
-    { name: 'source-00137.txt',            score: Math.floor(plag * .5) },
-    { name: 'KI-Detektion (Perplexity)',   score: ai }
-  ];
-  document.getElementById('srcList').innerHTML = matches.map(m => `
-    <div class="src-item">
-      <span class="src-name">${m.name}</span>
-      <div class="src-bar-wrap">
-        <div class="src-bar"><div class="src-bar-fill" style="width:${m.score}%"></div></div>
-      </div>
-      <span class="src-pct">${m.score}%</span>
-    </div>`).join('');
+  const heatmapHtml = data.heatmap_text || 'Keine Heatmap verfügbar.';
+  document.getElementById('heatText').innerHTML = heatmapHtml;
+
+  const matches = data.matches || [];
+  if (matches.length === 0) {
+    document.getElementById('srcList').innerHTML = '<p class="muted">Keine exakten Übereinstimmungen im Corpus gefunden.</p>';
+  } else {
+    document.getElementById('srcList').innerHTML = matches.map(m => `
+      <div class="src-item">
+        <span class="src-name">${m.name}</span>
+        <div class="src-bar-wrap">
+          <div class="src-bar"><div class="src-bar-fill" style="width:${m.score}%"></div></div>
+        </div>
+        <span class="src-pct">${m.score}%</span>
+      </div>`).join('');
+  }
 
   const r = document.getElementById('results');
   r.classList.add('show');
