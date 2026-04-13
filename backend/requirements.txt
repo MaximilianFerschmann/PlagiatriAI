@@ -1,4 +1,9 @@
 fastapi
+uvicorn
 mysql-connector-python
+pymysql
+sqlalchemy
 starlette
 pydantic
+pandas
+scikit-learn
