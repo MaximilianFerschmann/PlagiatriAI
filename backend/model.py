@@ -17,7 +17,7 @@ LABEL_MAP = {
     "suspicious": 1
 }
 
-DB_URL = "mysql+pymysql://root:MyPass123!@localhost/plagiatriai"
+DB_URL = "mysql+pymysql://root:MyPass123!@mysql/plagiatriai"
 
 
 def get_engine():

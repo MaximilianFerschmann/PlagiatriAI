@@ -1,25 +1,27 @@
-function switchTab(t, el) {
+import { getAnalyse } from './API_Client.js';
+
+window.switchTab = function(t, el) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   el.classList.add('active');
   document.getElementById('tab-text').style.display = t === 'text' ? 'block' : 'none';
   document.getElementById('tab-file').style.display = t === 'file' ? 'block' : 'none';
 }
 
-function updateCount(ta) {
+window.updateCount = function(ta) {
   document.getElementById('charCount').textContent = ta.value.length + ' Zeichen';
 }
 
-function dv(e, on) {
+window.dv = function(e, on) {
   e.preventDefault();
   document.getElementById('dropZone').classList.toggle('over', on);
 }
-function drop(e) {
+window.drop = function(e) {
   e.preventDefault();
-  dv(e, false);
+  window.dv(e, false);
   const f = e.dataTransfer.files[0];
   if (f) document.getElementById('fileLabel').textContent = '📄 ' + f.name;
 }
-function filePicked(i) {
+window.filePicked = function(i) {
   if (i.files.length) document.getElementById('fileLabel').textContent = '📄 ' + i.files[0].name;
 }
 
@@ -39,7 +41,7 @@ function runProgress(steps, onDone) {
   }, 380);
 }
 
-async function analyse() {
+window.analyse = async function() {
   const text = document.getElementById('mainText').value.trim();
   const prog  = document.getElementById('prog');
   const res   = document.getElementById('results');
