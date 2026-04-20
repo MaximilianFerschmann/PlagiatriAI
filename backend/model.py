@@ -12,8 +12,8 @@ CHUNK_SIZE = 1000
 CLASSES = [0, 1]
 
 LABEL_MAP = {
-    "source": 0,  # Mensch
-    "suspicious": 1  # KI
+    "source": 0,
+    "suspicious": 1
 }
 
 DB_URL = "mysql+pymysql://root:MyPass123!@127.0.0.1/plagiatriai"
@@ -58,7 +58,7 @@ def train_incremental():
     vectorizer = HashingVectorizer(
         ngram_range=(1, 2),
         alternate_sign=False,
-        n_features=2 ** 18,
+        n_features=2 ** 17,
         norm='l2',
         lowercase=True,
     )
@@ -69,74 +69,48 @@ def train_incremental():
         random_state=42,
         warm_start=True,
         early_stopping=False,
-        n_jobs=-1,
+        n_jobs=1,
         verbose=0,
         eta0=0.01,
-        alpha=1e-4,
-        class_weight='balanced'
+        alpha=1e-4
     )
 
     eval_texts = []
     eval_labels = []
 
-    offsets = list(range(0, total, CHUNK_SIZE))
+    print(f"Starte Incremental Training mit Chunks {CHUNK_SIZE} (n_jobs=1)...\n")
 
-    print(f"Starte Incremental Training mit {len(offsets)} Chunks...\n")
+    query = """
+        SELECT doc_type, content
+        FROM documents
+        WHERE doc_type IN ('source', 'suspicious')
+          AND content IS NOT NULL
+        ORDER BY RAND()
+    """
 
-    for i, offset in enumerate(offsets):
-        is_last_chunk = (i == len(offsets) - 1)
+    try:
+        with engine.connect().execution_options(stream_results=True) as conn:
+            for i, chunk in enumerate(pd.read_sql(query, conn, chunksize=CHUNK_SIZE)):
+                print(f"[Chunk {i + 1}] Processing {len(chunk)} samples...")
 
-        print(f"[Chunk {i + 1}/{len(offsets)}] Offset: {offset}")
+                chunk["label"] = chunk["doc_type"].map(LABEL_MAP)
+                chunk = chunk.dropna(subset=["label"])
 
-        # ← HAUPTÄNDERUNG: ORDER BY RAND() hinzugefügt!
-        query = f"""
-            SELECT doc_type, content
-            FROM documents
-            WHERE doc_type IN ('source', 'suspicious')
-              AND content IS NOT NULL
-            ORDER BY RAND()
-            LIMIT {CHUNK_SIZE} OFFSET {offset}
-        """
+                X = vectorizer.transform(chunk["content"].astype(str))
+                labels = chunk["label"].astype(int).values
 
-        try:
-            chunk = pd.read_sql(query, engine)
-            print(f"  → {len(chunk)} Texte geladen")
-        except Exception as e:
-            print(f"  ✗ Fehler beim Laden: {e}")
-            continue
+                eval_texts = chunk["content"].astype(str).tail(100).tolist()
+                eval_labels = labels[-100:].tolist()
 
+                print(f"  → Training (partial_fit)...")
+                model.partial_fit(X, labels, classes=CLASSES)
+                
+                del X, labels, chunk
+            
+    except Exception as e:
+        print(f"  ✗ Fehler beim Training: {e}")
+        return None, None
 
-        chunk["label"] = chunk["doc_type"].map(LABEL_MAP)
-        chunk = chunk.dropna(subset=["label"])
-
-        label_counts = chunk["label"].value_counts()
-        print(f"  → Label-Verteilung: {dict(label_counts)}")
-
-        texts = chunk["content"].astype(str).tolist()
-        labels = chunk["label"].astype(int).tolist()
-
-
-        if is_last_chunk:
-            eval_texts = texts
-            eval_labels = labels
-            print(f"  → Nutze als Evaluation-Set ({len(eval_texts)} Texte)")
-
-        print(f"  → Vektorisiere...")
-        X = vectorizer.transform(texts)
-        print(f"    Features: {X.shape[1]}, Samples: {X.shape[0]}")
-
-        print(f"  → Training (max_iter=5, class_weight='balanced')...")
-        try:
-            model.partial_fit(X, labels, classes=CLASSES)
-            print(f"  ✓ Training erfolgreich")
-        except Exception as e:
-            print(f"  ✗ Fehler beim Training: {e}")
-            continue
-
-        del chunk, texts, labels, X
-
-        processed = min(offset + CHUNK_SIZE, total)
-        print(f"  → Fortschritt: {processed}/{total} ({100 * processed / total:.1f}%)\n")
 
     print(f"\n{'=' * 60}")
     print(f"TRAINING ABGESCHLOSSEN")
@@ -217,7 +191,6 @@ def train_incremental():
 
 
 def save_model(vectorizer, model, path=MODEL_PATH):
-    """Speichere Vectorizer und Modell."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as f:
         pickle.dump({"vectorizer": vectorizer, "model": model}, f)
@@ -227,7 +200,6 @@ def save_model(vectorizer, model, path=MODEL_PATH):
 
 
 def load_model(path=MODEL_PATH):
-    """Lade Vectorizer und Modell."""
     if not os.path.exists(path):
         raise FileNotFoundError(f"Model file not found: {path}")
 
@@ -238,7 +210,6 @@ def load_model(path=MODEL_PATH):
 
 
 def test_model_locally(vectorizer, model):
-    """Teste Modell mit lokalen Test-Texten."""
     print(f"\n{'=' * 60}")
     print(f"LOKALE TESTS")
     print(f"{'=' * 60}\n")

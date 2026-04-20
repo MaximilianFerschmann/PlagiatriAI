@@ -41,7 +41,7 @@ app = FastAPI(
 # Restrictive CORS (ändern für Production)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # TODO: Auf spezifische Domains ändern
+    allow_origins=["*"],
     allow_methods=["POST", "OPTIONS"],
     allow_headers=["Content-Type"],
 )
