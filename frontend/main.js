@@ -85,9 +85,8 @@ function showResults(data) {
     return;
   }
 
-  const plag = data.plagiat_score ?? 0;
   const ai   = data.ki_score       ?? 0;
-  const orig = Math.max(0, 100 - plag - ai);
+  const orig = Math.max(0, 100 - ai);
 
   document.getElementById('sOrig').textContent = Math.round(orig) + '%';
   document.getElementById('sPlag').textContent = Math.round(plag) + '%';
