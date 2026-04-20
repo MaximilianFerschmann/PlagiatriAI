@@ -23,18 +23,14 @@ services:
 
   # ── Python Backend ─────────────────────────────────────────
   backend:
-    image: python:3.12-slim
+    build: ./backend
     container_name: PlagiatriAI_Backend
-    working_dir: /app
     volumes:
       - ./backend:/app
     expose:
-      - "8000"  # nur intern erreichbar, NICHT von außen
+      - "8000"
     depends_on:
       - mysql
-    command: >
-      sh -c "pip install -r requirements.txt &&
-             uvicorn main:app --host 0.0.0.0 --port 8000"
     networks:
       - PlagiatriAI
 
