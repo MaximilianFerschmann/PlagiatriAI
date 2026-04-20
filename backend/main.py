@@ -314,7 +314,7 @@ def analyse(request: AnalyseRequest) -> dict:
 # ════════════════════════════════════════════════════════════════
 # HEALTH CHECK
 # ════════════════════════════════════════════════════════════════
-@app.get("/health")
+@app.get("/api/health")
 def health_check():
     """Check API health."""
     return {
@@ -327,14 +327,14 @@ def health_check():
 # ════════════════════════════════════════════════════════════════
 # ROOT ENDPOINT (für Testing)
 # ════════════════════════════════════════════════════════════════
-@app.get("/")
+@app.get("/api/")
 def root():
     """API Info."""
     return {
         "name": "Text Analysis API",
         "version": "1.0.0",
         "endpoints": {
-            "health": "/health",
+            "health": "/api/health",
             "analyse": "/api/getAnalyse (POST)",
             "docs": "/docs"
         }
