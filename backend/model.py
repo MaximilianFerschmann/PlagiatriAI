@@ -7,7 +7,7 @@ from sklearn.feature_extraction.text import HashingVectorizer
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, roc_auc_score
 import numpy as np
 
-MODEL_PATH = os.path.join("backend", "model.pkl")
+MODEL_PATH = os.getenv("MODEL_PATH", os.path.join(os.path.dirname(__file__), "model.pkl"))
 CHUNK_SIZE = 1000
 CLASSES = [0, 1]
 
@@ -16,7 +16,8 @@ LABEL_MAP = {
     "suspicious": 1
 }
 
-DB_URL = "mysql+pymysql://root:MyPass123!@127.0.0.1/plagiatriai"
+# Default to Docker service name 'mysql' if not specified
+DB_URL = os.getenv("DB_URL", "mysql+pymysql://root:MyPass123!@mysql/plagiatriai")
 
 
 def get_engine():

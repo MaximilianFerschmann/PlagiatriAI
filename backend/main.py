@@ -34,7 +34,7 @@ MIN_SENTENCES_FOR_BURSTINESS = 3
 # ════════════════════════════════════════════════════════════════
 app = FastAPI(
     title="Text Analysis API",
-    description="Detect AI-generated content and plagiarism",
+    description="Detect AI-generated content",
     version="1.0.0"
 )
 
@@ -222,7 +222,7 @@ def generate_heatmap(input_text: str) -> str:
 @app.post("/api/getAnalyse", response_model=AnalysisResponse)
 def analyse(request: AnalyseRequest) -> dict:
     """
-    Analysiere Text auf KI-generierte Inhalte und Plagiarismus.
+    Analysiere Text auf KI-generierte Inhalte.
 
     Returns:
         ai_score: KI-Wahrscheinlichkeit (0-100%)
@@ -314,7 +314,7 @@ def analyse(request: AnalyseRequest) -> dict:
 # ════════════════════════════════════════════════════════════════
 # HEALTH CHECK
 # ════════════════════════════════════════════════════════════════
-@app.get("/api/health")
+@app.get("^")
 def health_check():
     """Check API health."""
     return {
