@@ -314,7 +314,7 @@ def analyse(request: AnalyseRequest) -> dict:
 # ════════════════════════════════════════════════════════════════
 # HEALTH CHECK
 # ════════════════════════════════════════════════════════════════
-@app.get("^")
+@app.get("/api/health")
 def health_check():
     """Check API health."""
     return {
