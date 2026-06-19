@@ -1,7 +1,8 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File
 from starlette.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import os
+import io
 import sys
 import statistics
 import re
@@ -24,8 +25,8 @@ from model import load_model, MODEL_PATH, get_engine
 SIMILARITY_THRESHOLD = 0.05
 LONG_SENTENCE_THRESHOLD = 15
 SHORT_SENTENCE_THRESHOLD = 5
-MODEL_WEIGHT = 0.8
-BURSTINESS_WEIGHT = 0.2
+MODEL_WEIGHT = 0.9
+BURSTINESS_WEIGHT = 0.1
 MIN_SENTENCES_FOR_BURSTINESS = 3
 
 # ════════════════════════════════════════════════════════════════
@@ -93,6 +94,32 @@ def init_model():
 async def startup_event():
     """Run on startup."""
     init_model()
+
+
+# ════════════════════════════════════════════════════════════════
+# PASSAGE SPLITTING (für die Inferenz)
+# ════════════════════════════════════════════════════════════════
+def split_passages(text: str, max_words: int = 220, min_words: int = 30) -> list:
+    """
+    Zerlege langen Eingabetext in absatzgroße Passagen, damit die Inferenz
+    zur Trainingsverteilung passt. Kurze Eingaben bleiben ein einzelnes Stück.
+    """
+    sentences = re.split(r'(?<=[.!?])\s+', text.strip())
+    passages, buf, n = [], [], 0
+    for s in sentences:
+        w = s.split()
+        if not w:
+            continue
+        if n + len(w) > max_words and buf:
+            passages.append(" ".join(buf))
+            buf, n = [], 0
+        buf.extend(w)
+        n += len(w)
+    if buf:
+        passages.append(" ".join(buf))
+
+    good = [p for p in passages if len(p.split()) >= min_words]
+    return good if good else [text.strip()]
 
 
 # ════════════════════════════════════════════════════════════════
@@ -165,10 +192,11 @@ def generate_heatmap(input_text: str) -> str:
 # ════════════════════════════════════════════════════════════════
 # MAIN ANALYSIS ENDPOINT
 # ════════════════════════════════════════════════════════════════
-@app.post("/api/getAnalyse", response_model=AnalysisResponse)
-def analyse(request: AnalyseRequest) -> dict:
+def run_analysis(text: str) -> dict:
     """
     Analysiere Text auf KI-generierte Inhalte.
+
+    Gemeinsame Logik für den Text- und den Datei-Endpoint.
 
     Returns:
         ai_score: KI-Wahrscheinlichkeit (0-100%)
@@ -176,7 +204,7 @@ def analyse(request: AnalyseRequest) -> dict:
         burstiness: Satzlängen-Variation (für Debugging)
         heatmap_text: HTML mit Highlights
     """
-    text = request.text.strip()
+    text = text.strip()
 
     if not text:
         raise HTTPException(
@@ -193,12 +221,15 @@ def analyse(request: AnalyseRequest) -> dict:
 
         # ════ SCHRITT 2: KI-Score mit Modell berechnen ════
         if vectorizer is not None and clf is not None:
-            x = vectorizer.transform([text])
+            # Lange Eingaben in Passagen zerlegen und KI-Wahrscheinlichkeit
+            # mitteln -> passt zur Trainingsverteilung (kurze Passagen).
+            passages = split_passages(text)
+            x = vectorizer.transform(passages)
 
             # Prediction & Probability
             try:
-                proba = clf.predict_proba(x)[0][1]  # Wahrscheinlichkeit für KI (Klasse 1)
-                logger.debug(f"Modell proba: {proba:.4f}")
+                proba = float(clf.predict_proba(x)[:, 1].mean())  # mittlere KI-Wahrscheinlichkeit
+                logger.debug(f"Modell proba ({len(passages)} Passagen): {proba:.4f}")
             except Exception as e:
                 logger.warning(f"Fehler bei predict_proba: {e}")
                 pred = int(clf.predict(x)[0])
@@ -244,12 +275,98 @@ def analyse(request: AnalyseRequest) -> dict:
             "heatmap_text": heatmap_text,
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"✗ Analyse fehlgeschlagen: {e}", exc_info=True)
         raise HTTPException(
             status_code=500,
             detail=f"Analyse fehlgeschlagen: {str(e)}"
         )
+
+
+# ════════════════════════════════════════════════════════════════
+# FILE TEXT EXTRACTION
+# ════════════════════════════════════════════════════════════════
+ALLOWED_EXTENSIONS = (".txt", ".docx")
+MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
+
+
+def extract_text_from_file(filename: str, content: bytes) -> str:
+    """
+    Extrahiere reinen Text aus einer hochgeladenen Datei.
+
+    Unterstützt:
+        .txt  – als UTF-8 (Fallback latin-1) dekodiert
+        .docx – Absätze via python-docx ausgelesen
+    """
+    ext = os.path.splitext(filename)[1].lower()
+
+    if ext == ".txt":
+        try:
+            return content.decode("utf-8")
+        except UnicodeDecodeError:
+            return content.decode("latin-1", errors="ignore")
+
+    if ext == ".docx":
+        try:
+            from docx import Document
+        except ImportError:
+            raise HTTPException(
+                status_code=500,
+                detail="python-docx ist nicht installiert"
+            )
+        try:
+            document = Document(io.BytesIO(content))
+        except Exception:
+            raise HTTPException(
+                status_code=400,
+                detail="Datei konnte nicht als .docx gelesen werden"
+            )
+        return "\n".join(p.text for p in document.paragraphs)
+
+    raise HTTPException(
+        status_code=400,
+        detail=f"Nicht unterstütztes Dateiformat: {ext or 'unbekannt'}"
+    )
+
+
+# ════════════════════════════════════════════════════════════════
+# MAIN ANALYSIS ENDPOINTS
+# ════════════════════════════════════════════════════════════════
+@app.post("/api/getAnalyse", response_model=AnalysisResponse)
+def analyse(request: AnalyseRequest) -> dict:
+    """Analysiere eingegebenen Text auf KI-generierte Inhalte."""
+    return run_analysis(request.text)
+
+
+@app.post("/api/uploadFile", response_model=AnalysisResponse)
+async def analyse_file(file: UploadFile = File(...)) -> dict:
+    """
+    Analysiere eine hochgeladene Datei (.txt oder .docx) auf KI-Inhalte.
+
+    Die Text-Extraktion passiert im Backend, damit für beide Formate
+    nur ein Analyse-Pfad existiert.
+    """
+    filename = file.filename or ""
+    ext = os.path.splitext(filename)[1].lower()
+
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Nur {', '.join(ALLOWED_EXTENSIONS)} werden unterstützt"
+        )
+
+    content = await file.read()
+    if len(content) > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="Datei ist zu groß (max. 5 MB)"
+        )
+
+    logger.info(f"Datei empfangen: {filename} ({len(content)} Bytes)")
+    text = extract_text_from_file(filename, content)
+    return run_analysis(text)
 
 
 # ════════════════════════════════════════════════════════════════
