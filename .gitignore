@@ -3,4 +3,5 @@ __pycache__/
 .idea/
 .vscode/
 .env
-venv/
+.venv/
+Database_setUp/.venv
