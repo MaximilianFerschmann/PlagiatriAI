@@ -44,6 +44,10 @@ def build_prompt():
     topic = random.choice(TOPICS)
     style = random.choice(STYLES)
     words = random.choice([120, 160, 200, 240])
+
+    # DEBUG-LOG: Zeigt die gewählte Kombination im Terminal an
+    print(f"[DEBUG] Generiere Prompt mit Thema: '{topic}', Stil: '{style}', Wortanzahl: ~{words}")
+
     return (
         f"Schreibe {TEXTS_PER_CALL} voneinander unabhängige deutsche Texte. "
         f"Jeder Text ist {style} zum Thema „{topic}“ oder einem verwandten Thema, "
@@ -65,13 +69,16 @@ def main():
 
     with SampleWriter("generated", cap_per_cell=TARGET) as w:
         while not w.cell_full("ai", "de"):
+            print("\n--- Starte Generierung eines neuen Chunks ---")
             try:
+                print(f"[DEBUG] Sende Anfrage an API (Modell: {MODEL})...")
                 resp = client.messages.create(
                     model=MODEL,
                     max_tokens=4000,
                     temperature=1.0,
                     messages=[{"role": "user", "content": build_prompt()}],
                 )
+                print(f"[DEBUG] API-Antwort erhalten.")
             except anthropic.RateLimitError:
                 print("  Rate limit — warte 20s...")
                 time.sleep(20)
@@ -82,12 +89,25 @@ def main():
                 continue
 
             text = "".join(b.text for b in resp.content if b.type == "text")
-            for part in text.split(DELIM):
-                for c in chunk_text(part):
-                    w.add("ai", "de", c)
-            print(f"  Fortschritt: {w.counts.get(('ai','de'), 0)}/{TARGET}", end="\r")
 
-    print()
+            # Text aufteilen anhand des Delimiters
+            parts = text.split(DELIM)
+            print(f"[DEBUG] Rohtext erhalten. Länge: {len(text)} Zeichen. Gefundene Teile durch Delimiter: {len(parts)}")
+
+            added_chunks_in_loop = 0
+            for i, part in enumerate(parts, 1):
+                clean_part = part.strip()
+                chunks = chunk_text(clean_part)
+                print(f"[DEBUG] Teil {i} in {len(chunks)} Chunks aufgeteilt.")
+
+                for c in chunks:
+                    w.add("ai", "de", c)
+                    added_chunks_in_loop += 1
+
+            print(f"[DEBUG] In diesem Durchlauf hinzugefügte Passagen: {added_chunks_in_loop}")
+            print(f"  Fortschritt: {w.counts.get(('ai','de'), 0)}/{TARGET}")
+
+    print("\n✓ Generierung abgeschlossen!")
 
 
 if __name__ == "__main__":
