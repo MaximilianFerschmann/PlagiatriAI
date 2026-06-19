@@ -1,0 +1,7 @@
+# Nur für die Datenaufbereitung (nicht im Backend-Image).
+datasets
+huggingface_hub
+anthropic
+mysql-connector-python
+sqlalchemy
+pandas

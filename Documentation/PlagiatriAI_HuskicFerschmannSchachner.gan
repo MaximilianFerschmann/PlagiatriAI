@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?><project name="Untitled Gantt Project" company="" webLink="http://" view-date="2026-01-19" view-index="0" gantt-divider-location="404" resource-divider-location="300" version="3.3.3316" locale="de_DE">
+    <description/>
+    <view zooming-state="default:7" id="gantt-chart">
+        <field id="tpd3" name="Vorgang" width="229" order="0"/>
+        <field id="tpd4" name="Anfang" width="86" order="1"/>
+        <field id="tpd5" name="Ende" width="88" order="2"/>
+        <field id="tpd15" name="Notizen" width="20" order="3"/>
+        <option id="filter.completedTasks" value="false"/>
+        <option id="filter.dueTodayTasks" value="false"/>
+        <option id="filter.overdueTasks" value="false"/>
+        <option id="filter.inProgressTodayTasks" value="false"/>
+        <option id="color.recent"><![CDATA[#ffff33 #0000ff #3333ff #ff0000 #66ffff]]></option>
+    </view>
+    <view id="resource-table">
+        <field id="0" name="Ressource" width="210" order="0"/>
+        <field id="1" name="Rolle" width="86" order="1"/>
+    </view>
+    <!-- -->
+    <calendars>
+        <day-types>
+            <day-type id="0"/>
+            <day-type id="1"/>
+            <default-week id="1" name="default" sun="1" mon="0" tue="0" wed="0" thu="0" fri="0" sat="1"/>
+            <only-show-weekends value="false"/>
+            <overriden-day-types/>
+            <days/>
+        </day-types>
+    </calendars>
+    <tasks empty-milestones="true">
+        <taskproperties>
+            <taskproperty id="tpd0" name="type" type="default" valuetype="icon"/>
+            <taskproperty id="tpd1" name="priority" type="default" valuetype="icon"/>
+            <taskproperty id="tpd2" name="info" type="default" valuetype="icon"/>
+            <taskproperty id="tpd3" name="name" type="default" valuetype="text"/>
+            <taskproperty id="tpd4" name="begindate" type="default" valuetype="date"/>
+            <taskproperty id="tpd5" name="enddate" type="default" valuetype="date"/>
+            <taskproperty id="tpd6" name="duration" type="default" valuetype="int"/>
+            <taskproperty id="tpd7" name="completion" type="default" valuetype="int"/>
+            <taskproperty id="tpd8" name="coordinator" type="default" valuetype="text"/>
+            <taskproperty id="tpd9" name="predecessorsr" type="default" valuetype="text"/>
+        </taskproperties>
+        <task id="1" uid="fd475c696577452b91346771de22ad02" name="Recherche" color="#ffff33" meeting="false" start="2026-03-02" duration="5" complete="100" priority="2" expand="true">
+            <notes><![CDATA[Funktionsweise von den Text-KIs analysieren,
+Datensätze für KI-Textanalyse auswählen,
+Bestehende KI-Detektoren testen und bewerten 
+
+14h
+]]></notes>
+            <depend id="2" type="2" difference="0" hardness="Strong"/>
+            <depend id="13" type="2" difference="0" hardness="Strong"/>
+        </task>
+        <task id="13" uid="ff91db6a603943288768c4a05eb4b2c3" name="Datensatz für KI-Training vorhanden" meeting="true" start="2026-03-09" duration="0" complete="0" expand="true">
+            <depend id="2" type="2" difference="0" hardness="Strong"/>
+            <depend id="3" type="2" difference="0" hardness="Strong"/>
+        </task>
+        <task id="2" uid="6d34e977997f4129a33aeabf47e89057" name="Backend Server Client Kommunkation" color="#0000ff" meeting="false" start="2026-03-09" duration="10" complete="0" expand="true">
+            <notes><![CDATA[Hauptsächlich Server-Client Kommunikation unter anderem:
+Datei/Text-Verkehr am Server,
+Ausführliche und klare Fehlermeldungen 
+
+9h
+]]></notes>
+            <depend id="16" type="2" difference="0" hardness="Strong"/>
+        </task>
+        <task id="3" uid="80e650cd3042487bbc148af81245edc6" name="Frontend UI/UX" color="#66ffff" meeting="false" start="2026-03-09" duration="15" complete="0" expand="true">
+            <notes><![CDATA[UI/UX-Entwicklung
+
+10h
+
+
+
+
+]]></notes>
+            <depend id="16" type="2" difference="0" hardness="Strong"/>
+        </task>
+        <task id="16" uid="ea74c8f6f88b41bfbbac20d90136c65b" name="Grundlegende UI/UX Funktionen fertig, Kommunikation Serverseitig fertig" meeting="true" start="2026-03-30" duration="0" complete="0" expand="true">
+            <depend id="10" type="2" difference="0" hardness="Strong"/>
+        </task>
+        <task id="10" uid="9bfb05cc9df0467281cceb3202cb5adb" name="Backend textverarbeitung" color="#0000ff" meeting="false" start="2026-03-30" duration="5" complete="0" expand="true">
+            <notes><![CDATA[3h
+]]></notes>
+            <depend id="11" type="2" difference="0" hardness="Strong"/>
+        </task>
+        <task id="11" uid="902784d02aca4276a012f550ace4e051" name="Backend KI-Analyse implementierung" color="#3333ff" meeting="false" start="2026-04-06" duration="15" complete="0" expand="true">
+            <notes><![CDATA[20h]]></notes>
+            <depend id="12" type="2" difference="0" hardness="Strong"/>
+        </task>
+        <task id="12" uid="16ddf2d4d3004033a16b42d7bf5c22a3" name="Backend KI-Training" color="#0000ff" meeting="false" start="2026-04-27" duration="7" complete="0" expand="true">
+            <notes><![CDATA[10h]]></notes>
+            <depend id="17" type="2" difference="0" hardness="Strong"/>
+        </task>
+        <task id="17" uid="f289a96e0ed941fe9008ab7e7ebc922f" name="KI analyse fertig implementiert und trainiert" meeting="true" start="2026-05-06" duration="0" complete="0" expand="true">
+            <depend id="5" type="2" difference="0" hardness="Strong"/>
+            <depend id="6" type="2" difference="0" hardness="Strong"/>
+            <depend id="7" type="2" difference="0" hardness="Strong"/>
+        </task>
+        <task id="5" uid="78873c0e62ba450c8861d76253dcbcac" name="Frontend Serverkommunikation" color="#66ffff" meeting="false" start="2026-05-06" duration="10" complete="0" expand="true">
+            <notes><![CDATA[Serverkommunikation 
+5h]]></notes>
+            <depend id="18" type="2" difference="0" hardness="Strong"/>
+        </task>
+        <task id="6" uid="7043edf49f644b468b7e9bf654b5deb6" name="Frontend Auswertung Texte" color="#66ffff" meeting="false" start="2026-05-06" duration="10" complete="0" expand="true">
+            <notes><![CDATA[Ausführliche Auswertung der Texte 
+5h]]></notes>
+            <depend id="18" type="2" difference="0" hardness="Strong"/>
+        </task>
+        <task id="7" uid="40ccd1d72a164f0598300e735664a69c" name="Frontend Datei implementierung" color="#66ffff" meeting="false" start="2026-05-06" duration="10" complete="0" expand="true">
+            <notes><![CDATA[Datei-Upload-Implementierung
+3h]]></notes>
+            <depend id="8" type="2" difference="0" hardness="Strong"/>
+            <depend id="18" type="2" difference="0" hardness="Strong"/>
+        </task>
+        <task id="18" uid="3230fc7c85034177a52499992baa813a" name="Frontend vollständig fertig" meeting="true" start="2026-05-20" duration="0" complete="0" expand="true"/>
+        <task id="8" uid="7a5bedcde01e4d5eb6085b2e7359f111" name="Testing" color="#ff0000" meeting="false" start="2026-05-20" duration="5" complete="0" expand="true">
+            <notes><![CDATA[Datei-Testungen, Testungen mit Datensätzen
+10h]]></notes>
+            <depend id="9" type="2" difference="0" hardness="Strong"/>
+        </task>
+        <task id="9" uid="b08165a8c9bb46b3b8f220584b7e5c3e" name="Bugs beheben" color="#ff0000" meeting="false" start="2026-05-27" duration="10" complete="0" expand="true">
+            <notes><![CDATA[Fehlerbehebung/KI-Training 
+10h]]></notes>
+        </task>
+    </tasks>
+    <resources/>
+    <allocations/>
+    <vacations/>
+    <previous/>
+    <roles roleset-name="Default"/>
+</project>
