@@ -1,6 +1,11 @@
-import { getAnalyse } from './API_Client.js';
+import { getAnalyse, getAnalyseFile } from './API_Client.js';
+
+// Aktiver Tab und aktuell gewählte Datei merken
+let currentTab = 'text';
+let selectedFile = null;
 
 window.switchTab = function(t, el) {
+  currentTab = t;
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   el.classList.add('active');
   document.getElementById('tab-text').style.display = t === 'text' ? 'block' : 'none';
@@ -19,10 +24,15 @@ window.drop = function(e) {
   e.preventDefault();
   window.dv(e, false);
   const f = e.dataTransfer.files[0];
-  if (f) document.getElementById('fileLabel').textContent = '📄 ' + f.name;
+  if (f) setFile(f);
 }
 window.filePicked = function(i) {
-  if (i.files.length) document.getElementById('fileLabel').textContent = '📄 ' + i.files[0].name;
+  if (i.files.length) setFile(i.files[0]);
+}
+
+function setFile(f) {
+  selectedFile = f;
+  document.getElementById('fileLabel').textContent = '📄 ' + f.name;
 }
 
 function runProgress(steps, onDone) {
@@ -43,11 +53,17 @@ function runProgress(steps, onDone) {
 
 window.analyse = async function() {
   const text = document.getElementById('mainText').value.trim();
-  const prog  = document.getElementById('prog');
-  const res   = document.getElementById('results');
-  const err   = document.getElementById('errMsg');
+  const prog = document.getElementById('prog');
+  const res  = document.getElementById('results');
+  const err  = document.getElementById('errMsg');
 
-  if (!text) {
+  // Eingabe je nach aktivem Tab validieren
+  if (currentTab === 'file') {
+    if (!selectedFile) {
+      alert('Bitte zuerst eine Datei auswählen.');
+      return;
+    }
+  } else if (!text) {
     alert('Bitte zuerst Text eingeben.');
     return;
   }
@@ -57,7 +73,7 @@ window.analyse = async function() {
   err.classList.remove('show');
 
   const steps = [
-    [15,  'Text wird gesendet...'],
+    [15,  currentTab === 'file' ? 'Datei wird hochgeladen...' : 'Text wird gesendet...'],
     [35,  'Tokenisierung...'],
     [55,  'Corpus-Vergleich...'],
     [75,  'KI-Muster analysieren...'],
@@ -68,8 +84,9 @@ window.analyse = async function() {
   runProgress(steps, async () => {
     prog.classList.remove('show');
     try {
-      const data = await getAnalyse(text);
-      console.log(data);
+      const data = currentTab === 'file'
+        ? await getAnalyseFile(selectedFile)
+        : await getAnalyse(text);
       showResults(data);
     } catch (e) {
       err.textContent = 'Fehler beim Verbinden mit dem Backend: ' + e.message;
@@ -79,7 +96,59 @@ window.analyse = async function() {
 }
 
 function showResults(data) {
-  if (data.error) {
-    console.log(data.error);
+  const err = document.getElementById('errMsg');
+
+  if (!data || data.error) {
+    err.textContent = 'Analyse fehlgeschlagen: ' + (data && data.error ? data.error : 'unbekannter Fehler');
+    err.classList.add('show');
+    return;
   }
+
+  // Scores (auf eine Nachkommastelle gerundet)
+  const ai    = Number(data.ai_score ?? 0);
+  const human = Number(data.human_score ?? (100 - ai));
+  document.getElementById('sOrig').textContent = human.toFixed(1) + '%';
+  document.getElementById('sAI').textContent   = ai.toFixed(1) + '%';
+
+  // Heatmap (Backend liefert fertiges HTML mit <span class="hi/md">)
+  const heat = document.getElementById('heatText');
+  heat.innerHTML = data.heatmap_text || '<em>Keine Heatmap verfügbar.</em>';
+
+  // Quellen (optional – Backend liefert aktuell keine, daher robust behandeln)
+  renderSources(data.sources);
+
+  document.getElementById('results').classList.add('show');
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function renderSources(sources) {
+  const list = document.getElementById('srcList');
+
+  if (!Array.isArray(sources) || sources.length === 0) {
+    list.style.display = 'none';
+    list.innerHTML = '';
+    return;
+  }
+
+  list.style.display = '';
+  list.innerHTML = sources.map(s => {
+    const pct = Math.round(Number(s.score) || 0);
+    const name = s.name ?? 'Unbekannte Quelle';
+    return `
+      <div class="src-item">
+        <span class="src-name">${escapeHtml(name)}</span>
+        <div class="src-bar-wrap">
+          <div class="src-bar"><div class="src-bar-fill" style="width:${pct}%"></div></div>
+        </div>
+        <span class="src-pct">${pct}%</span>
+      </div>`;
+  }).join('');
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 }

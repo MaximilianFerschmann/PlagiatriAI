@@ -8,13 +8,17 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 import numpy as np
 
 MODEL_PATH = os.getenv("MODEL_PATH", os.path.join(os.path.dirname(__file__), "model.pkl"))
-CHUNK_SIZE = 1000
+CHUNK_SIZE = 2000
 CLASSES = [0, 1]
 
+# Mensch vs. KI  (vorher fälschlich source/suspicious aus dem Plagiats-Korpus)
 LABEL_MAP = {
-    "source": 0,
-    "suspicious": 1
+    "human": 0,
+    "ai": 1,
 }
+
+# Anteil der Daten, der als Hold-out-Test zurückgehalten wird (id % 100 < TEST_PCT)
+TEST_PCT = 15
 
 # Default to Docker service name 'mysql' if not specified
 DB_URL = os.getenv("DB_URL", "mysql+pymysql://root:MyPass123!@mysql/plagiatriai")
@@ -24,46 +28,46 @@ def get_engine():
     return create_engine(DB_URL)
 
 
+def build_vectorizer():
+    return HashingVectorizer(
+        ngram_range=(1, 2),
+        alternate_sign=False,
+        n_features=2 ** 18,
+        norm="l2",
+        lowercase=True,
+    )
+
+
 def train_incremental():
     engine = get_engine()
 
     with engine.connect() as conn:
-        total = conn.execute(text("""
-                                  SELECT COUNT(*)
-                                  FROM documents
-                                  WHERE doc_type IN ('source', 'suspicious')
-                                    AND content IS NOT NULL
-                                  """)).scalar()
+        dist = conn.execute(text(
+            "SELECT label, lang, COUNT(*) FROM samples GROUP BY label, lang ORDER BY label, lang"
+        )).fetchall()
 
-        label_dist = conn.execute(text("""
-                                       SELECT doc_type, COUNT(*) as count
-                                       FROM documents
-                                       WHERE doc_type IN ('source', 'suspicious')
-                                         AND content IS NOT NULL
-                                       GROUP BY doc_type
-                                       """)).fetchall()
+    if not dist:
+        print("✗ Tabelle `samples` ist leer. Erst die Loader in Database_setUp/ ausführen.")
+        return None, None
 
-    print(f"\n{'=' * 60}")
-    print(f"TRAINING KONFIGURATION")
-    print(f"{'=' * 60}")
-    print(f"Total Texte: {total}")
-    print(f"Chunk Size: {CHUNK_SIZE}")
-    print(f"Anzahl Chunks: {(total + CHUNK_SIZE - 1) // CHUNK_SIZE}")
+    print(f"\n{'=' * 60}\nTRAININGSDATEN (samples)\n{'=' * 60}")
+    total = 0
+    for label, lang, n in dist:
+        print(f"  {label:6s} {lang}: {n}")
+        total += n
+    print(f"  GESAMT: {total}\n")
 
-    print(f"\nLabel-Verteilung in Datenbank:")
-    for doc_type, count in label_dist:
-        percentage = (count / total) * 100
-        print(f"  {doc_type}: {count} ({percentage:.1f}%)")
-    print(f"{'=' * 60}\n")
+    # Balancierte Klassengewichte (dict, da 'balanced' bei partial_fit nicht geht)
+    counts = {0: 0, 1: 0}
+    for label, lang, n in dist:
+        yy = LABEL_MAP.get(label)
+        if yy is not None:
+            counts[yy] += n
+    n_lab = counts[0] + counts[1]
+    class_weight = {c: n_lab / (2 * counts[c]) for c in (0, 1) if counts[c] > 0}
+    print(f"Klassengewichte: {class_weight}")
 
-    vectorizer = HashingVectorizer(
-        ngram_range=(1, 2),
-        alternate_sign=False,
-        n_features=2 ** 17,
-        norm='l2',
-        lowercase=True,
-    )
-
+    vectorizer = build_vectorizer()
     model = SGDClassifier(
         loss="log_loss",
         max_iter=5,
@@ -71,190 +75,125 @@ def train_incremental():
         warm_start=True,
         early_stopping=False,
         n_jobs=1,
-        verbose=0,
         eta0=0.01,
-        alpha=1e-4
+        alpha=1e-4,
+        class_weight=class_weight,   # gegen Restunwucht (z. B. wenig Deutsch-KI)
     )
 
-    eval_texts = []
-    eval_labels = []
+    # ── Training: nur Trainingspartition (id % 100 >= TEST_PCT), gestreamt ──
+    train_query = (
+        "SELECT label, content FROM samples "
+        f"WHERE MOD(id, 100) >= {TEST_PCT} ORDER BY RAND()"
+    )
+    print("Starte Incremental Training (partial_fit)...")
+    n_seen = 0
+    with engine.connect().execution_options(stream_results=True) as conn:
+        for i, chunk in enumerate(pd.read_sql(text(train_query), conn, chunksize=CHUNK_SIZE)):
+            chunk["y"] = chunk["label"].map(LABEL_MAP)
+            chunk = chunk.dropna(subset=["y"])
+            if chunk.empty:
+                continue
+            X = vectorizer.transform(chunk["content"].astype(str))
+            y = chunk["y"].astype(int).values
+            model.partial_fit(X, y, classes=CLASSES)
+            n_seen += len(y)
+            print(f"  [Chunk {i + 1}] +{len(y)} (gesamt {n_seen})", end="\r")
+            del X, y, chunk
+    print(f"\n✓ Training fertig: {n_seen} Trainings-Passagen.\n")
 
-    print(f"Starte Incremental Training mit Chunks {CHUNK_SIZE} (n_jobs=1)...\n")
-
-    query = """
-        SELECT doc_type, content
-        FROM documents
-        WHERE doc_type IN ('source', 'suspicious')
-          AND content IS NOT NULL
-        ORDER BY RAND()
-    """
-
-    try:
-        with engine.connect().execution_options(stream_results=True) as conn:
-            for i, chunk in enumerate(pd.read_sql(query, conn, chunksize=CHUNK_SIZE)):
-                print(f"[Chunk {i + 1}] Processing {len(chunk)} samples...")
-
-                chunk["label"] = chunk["doc_type"].map(LABEL_MAP)
-                chunk = chunk.dropna(subset=["label"])
-
-                X = vectorizer.transform(chunk["content"].astype(str))
-                labels = chunk["label"].astype(int).values
-
-                eval_texts = chunk["content"].astype(str).tail(100).tolist()
-                eval_labels = labels[-100:].tolist()
-
-                print(f"  → Training (partial_fit)...")
-                model.partial_fit(X, labels, classes=CLASSES)
-                
-                del X, labels, chunk
-            
-    except Exception as e:
-        print(f"  ✗ Fehler beim Training: {e}")
-        return None, None
-
-
-    print(f"\n{'=' * 60}")
-    print(f"TRAINING ABGESCHLOSSEN")
-    print(f"{'=' * 60}\n")
-
-
-    print(f"Evaluiere auf letztem Chunk ({len(eval_texts)} Texte)...\n")
-
-    if len(eval_texts) > 0:
-        X_eval = vectorizer.transform(eval_texts)
-        y_pred = model.predict(X_eval)
-        y_proba = model.predict_proba(X_eval)
-
-        accuracy = accuracy_score(eval_labels, y_pred)
-
-        print(f"{'=' * 60}")
-        print(f"EVALUATIONS-METRIKEN")
-        print(f"{'=' * 60}")
-        print(f"\nAccuracy: {accuracy:.2%}")
-
-        try:
-            roc_auc = roc_auc_score(eval_labels, y_proba[:, 1])
-            print(f"ROC-AUC Score: {roc_auc:.4f}")
-        except Exception as e:
-            print(f"ROC-AUC konnte nicht berechnet werden: {e}")
-
-        print(f"\nVerwirrungsmatrix:")
-        cm = confusion_matrix(eval_labels, y_pred)
-        print(cm)
-
-        if cm.size == 4:
-            tn, fp, fn, tp = cm.ravel()
-            print(f"\n  TN (Richtig Negativ): {tn}")
-            print(f"  FP (Falsch Positiv):  {fp}")
-            print(f"  FN (Falsch Negativ):  {fn}")
-            print(f"  TP (Richtig Positiv): {tp}")
-
-        print(f"\nClassification Report:")
-        try:
-            print(classification_report(
-                eval_labels,
-                y_pred,
-                labels=[0, 1],
-                target_names=["Mensch (source)", "KI (suspicious)"],
-                digits=4
-            ))
-        except Exception as e:
-            print(f"Fehler beim Report: {e}")
-
-        print(f"\nWahrscheinlichkeitsverteilung (Confidence):")
-        human_ai_proba = y_proba[np.array(eval_labels) == 0, 1]
-        ai_ai_proba = y_proba[np.array(eval_labels) == 1, 1]
-
-        print(f"  Human-Texte (Label 0) - Proba für KI:")
-        print(f"    Mean: {human_ai_proba.mean():.4f}")
-        print(f"    Std:  {human_ai_proba.std():.4f}")
-        print(f"    Min:  {human_ai_proba.min():.4f}, Max: {human_ai_proba.max():.4f}")
-
-        print(f"  KI-Texte (Label 1) - Proba für KI:")
-        print(f"    Mean: {ai_ai_proba.mean():.4f}")
-        print(f"    Std:  {ai_ai_proba.std():.4f}")
-        print(f"    Min:  {ai_ai_proba.min():.4f}, Max: {ai_ai_proba.max():.4f}")
-
-        print(f"\n{'=' * 60}")
-        print(f"THRESHOLD-ANALYSE")
-        print(f"{'=' * 60}")
-
-        thresholds = [0.3, 0.5, 0.7, 0.9]
-        for thresh in thresholds:
-            y_pred_thresh = (y_proba[:, 1] >= thresh).astype(int)
-            acc_thresh = accuracy_score(eval_labels, y_pred_thresh)
-            print(f"Threshold {thresh}: Accuracy = {acc_thresh:.2%}")
-
-    else:
-        print("⚠ Keine Evaluationsdaten verfügbar!")
-
+    evaluate(engine, vectorizer, model)
     return vectorizer, model
+
+
+def _report(name, y_true, y_pred, y_proba):
+    if len(y_true) == 0:
+        print(f"  [{name}] keine Testdaten")
+        return
+    acc = accuracy_score(y_true, y_pred)
+    line = f"  [{name:8s}] n={len(y_true):6d}  Accuracy={acc:.4f}"
+    try:
+        if len(set(y_true)) > 1:
+            line += f"  ROC-AUC={roc_auc_score(y_true, y_proba):.4f}"
+    except Exception:
+        pass
+    print(line)
+
+
+def evaluate(engine, vectorizer, model):
+    test_query = (
+        "SELECT label, lang, content FROM samples "
+        f"WHERE MOD(id, 100) < {TEST_PCT}"
+    )
+    df = pd.read_sql(text(test_query), engine)
+    df["y"] = df["label"].map(LABEL_MAP)
+    df = df.dropna(subset=["y"])
+    if df.empty:
+        print("⚠ Keine Testdaten.")
+        return
+
+    X = vectorizer.transform(df["content"].astype(str))
+    y = df["y"].astype(int).values
+    y_pred = model.predict(X)
+    y_proba = model.predict_proba(X)[:, 1]
+
+    print(f"{'=' * 60}\nEVALUATION (Hold-out {TEST_PCT}%)\n{'=' * 60}")
+    _report("GESAMT", y, y_pred, y_proba)
+    for lang in sorted(df["lang"].unique()):
+        m = (df["lang"] == lang).values
+        _report(lang, y[m], y_pred[m], y_proba[m])
+
+    print("\nConfusion-Matrix (gesamt)  [Zeilen=wahr, Spalten=pred; 0=Mensch,1=KI]:")
+    print(confusion_matrix(y, y_pred))
+    print("\nClassification Report (gesamt):")
+    print(classification_report(y, y_pred, labels=[0, 1],
+                                target_names=["Mensch", "KI"], digits=4))
 
 
 def save_model(vectorizer, model, path=MODEL_PATH):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as f:
         pickle.dump({"vectorizer": vectorizer, "model": model}, f)
-
-    file_size = os.path.getsize(path) / (1024 * 1024)
-    print(f"\n✓ Modell gespeichert: {path} ({file_size:.2f} MB)")
+    size = os.path.getsize(path) / (1024 * 1024)
+    print(f"\n✓ Modell gespeichert: {path} ({size:.2f} MB)")
 
 
 def load_model(path=MODEL_PATH):
     if not os.path.exists(path):
         raise FileNotFoundError(f"Model file not found: {path}")
-
     with open(path, "rb") as f:
         data = pickle.load(f)
-
     return data["vectorizer"], data["model"]
 
 
 def test_model_locally(vectorizer, model):
-    print(f"\n{'=' * 60}")
-    print(f"LOKALE TESTS")
-    print(f"{'=' * 60}\n")
-
-    test_cases = [
-        ("Mensch",
-         "Dies ist ein natürlich geschriebener Text. Er hat verschiedene Satzlängen. Manche Sätze sind kurz. Andere sind hingegen deutlich länger und ausführlicher geschrieben."),
-
-        ("KI",
-         "Die Implementierung dieses Systems ist grundlegend. Die Architektur dieses Systems ist innovativ. Die Skalierbarkeit dieses Systems ist beeindruckend."),
+    print(f"\n{'=' * 60}\nLOKALE STICHPROBEN\n{'=' * 60}")
+    cases = [
+        ("DE Mensch", "Gestern war ich mit Freunden wandern. Der Aufstieg war ziemlich steil, "
+                       "aber oben hatten wir eine super Aussicht. Danach gab es noch ein Eis."),
+        ("DE KI", "Die Implementierung dieses Systems ist grundlegend. Die Architektur dieses "
+                  "Systems ist innovativ. Die Skalierbarkeit dieses Systems ist beeindruckend."),
+        ("EN Mensch", "honestly i had no idea what i was doing when i started but it kinda worked "
+                      "out in the end, took me like three tries though lol"),
+        ("EN KI", "In conclusion, leveraging synergistic frameworks enables organizations to "
+                  "optimize their operational efficiency across multiple domains."),
     ]
-
-    for label, text in test_cases:
-        X = vectorizer.transform([text])
-        pred = model.predict(X)[0]
-        proba = model.predict_proba(X)[0]
-
-        pred_label = "Mensch" if pred == 0 else "KI"
-        human_prob = proba[0] * 100
-        ai_prob = proba[1] * 100
-
-        print(f"Expected: {label}")
-        print(f"Text: {text[:60]}...")
-        print(f"Prediction: {pred_label}")
-        print(f"  Mensch: {human_prob:.2f}%")
-        print(f"  KI: {ai_prob:.2f}%")
-        print()
+    for label, txt in cases:
+        X = vectorizer.transform([txt])
+        p = model.predict_proba(X)[0]
+        print(f"  {label:10s} -> Mensch {p[0]*100:5.1f}% | KI {p[1]*100:5.1f}%")
 
 
 if __name__ == "__main__":
     try:
         print("\n" + "=" * 60)
-        print("PLAGIARISM DETECTION - MODEL TRAINING")
+        print("KI-TEXT-ERKENNUNG — TRAINING (Mensch vs. KI, DE+EN)")
         print("=" * 60)
-
         vectorizer, model = train_incremental()
-        save_model(vectorizer, model)
-        test_model_locally(vectorizer, model)
-
-        print("\n✓ Fertig! Du kannst jetzt app.py starten.")
-        print("=" * 60 + "\n")
-
+        if vectorizer is not None:
+            save_model(vectorizer, model)
+            test_model_locally(vectorizer, model)
+            print("\n✓ Fertig.")
     except Exception as e:
         print(f"\n✗ Fehler beim Training: {e}")
         import traceback
-
         traceback.print_exc()

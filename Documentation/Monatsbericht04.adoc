@@ -1,0 +1,130 @@
+= Monatsbericht April PlagiatriAI
+:author: Maximilian Ferschmann
+:date: April 2026
+:doctype: article
+:toc: left
+:toc-title: Inhaltsverzeichnis
+:toclevels: 3
+:numbered:
+:icons: font
+:imagesdir: ./
+:experimental:
+
+== Zusammenfassung
+
+* Projektleiter: Maximilian Ferschmann
+* Projektteam: Daniel Schachner, Benjamin Huskic-Santic
+
+Dieser Bericht dokumentiert die Fortschritte des Schulprojekts PlagiatriAI für den Monat April 2026. Das Projekt hat in diesem Zeitraum bedeutende Meilensteine erreicht, insbesondere beim Modelltraining und der Systemintegration.
+
+=== Projektübersicht
+
+Das PlagiatriAI-Projekt ist eine Anwendung zur Plagiatserkennung und -analyse mit folgenden Kernkomponenten:
+
+* Backend-API für Plagiaterkennung
+* Frontend-Benutzeroberfläche
+* Machine-Learning-Modell für Analysefunktionen
+* Datenbankinfrastruktur für Datenverwaltung
+
+---
+
+== Zeiterfassung und Leistungen
+
+=== Gesamtarbeitszeit
+
+image::Übersicht_April.png[Zeiterfassungs-Dashboard, 800, align=center]
+
+== Team-Aktivitäten
+
+=== Team-Übersicht
+
+image::Übersicht_Personen_April.png[Team-Aktivitäten, 800, align=center]
+
+==== Benjamin Huskic-Santic
+* **Aktivitäten**: UI-Anpassungen
+
+==== Maximilian Ferschmann
+* **Aktivitäten**: Backend Server Routen fertiggestellt, Modell-Training abgeschlossen, Docker-Optimierung (Dockerfile/Compose), Burstiness-Gewichtung korrigiert.
+
+==== Daniel Schachner
+* **Aktivitäten**: Frontend-Backend Kommunikation (Echtzeit-Analyse), Implementierung der KI-Erkennungslogik, Integration des trainierten Modells.
+
+---
+
+== Git-Commit-Verlauf und Entwicklungsfortschritt
+
+=== Repository-Historie
+
+[source,text]
+----
+10759be - 2026-04-22 : recreating main.js showResults() function
+4266c36 - 2026-04-21 : fixing model and burstiness weight in main.py and fixing errors in index.html
+132ec3d - 2026-04-21 : fixing bug backend
+98a6b06 - 2026-04-21 : backend server routes finished
+5d396af - 2026-04-20 : changed docker-compose.yml and added Dockerfile for faster downloading requirements for backend.
+606aa7e - 2026-04-20 : model training finished
+f7065b0 - 2026-04-20 : fixing bug in main.js
+36b3428 - 2026-04-20 : documentation and unversioned Files
+9a8b7cb - 2026-04-20 : setting up server communication backend in main.py
+8cb8273 - 2026-04-20 : fixing bugs in model.py (ORDER BY RAND())
+717ba14 - 2026-04-13 : feat: connect frontend to backend for real-time analysis and fix DB connection for Docker
+cd2e68f - 2026-04-13 : Include trained model.pkl for AI detection
+b34d275 - 2026-04-13 : Implement actual plagiarism and AI detection logic, update frontend display
+1063b06 - 2026-04-13 : Monatsbericht März bugs solved
+1ee5d07 - 2026-04-13 : Logo Fix
+da79638 - 2026-04-13 : Logo Fix
+1d5170c - 2026-04-13 : Monatsbericht März finished
+c12a285 - 2026-04-13 : chore: add .gitignore
+c68f867 - 2026-04-13 : feat: implement analysis UI and API client integration
+fa5df73 - 2026-04-13 : feat: integrate model loading and burstiness calculation in backend
+18357a3 - 2026-04-13 : fix: model.py syntax error and update requirements.txt
+----
+
+---
+
+=== Implementierte Features
+
+==== Backend-Implementierung (April)
+
+*  **Backend Server Routen**: Vollständige Implementierung der API-Endpunkte für die Kommunikation.
+*  **Modell Training**: Erfolgreicher Abschluss des Trainingsprozesses für das KI-Modell.
+*  **Docker-Integration**: Einführung eines Dockerfiles und Anpassung der docker-compose.yml für schnellere Entwicklung und Deployment.
+*  **KI-Erkennungslogik**: Implementierung der Kernlogik zur Plagiat- und KI-Erkennung im Backend.
+*  **Fehlerbehebung**: Korrektur von Burstiness-Berechnungen und Datenbankabfragen (ORDER BY RAND()).
+
+==== Frontend-Implementierung (April)
+*  **Echtzeit-Analyse**: Verbindung des Frontends mit dem Backend für sofortige Analyseergebnisse.
+*  **Ergebnisdarstellung**: Überarbeitung der `showResults()` Funktion zur besseren Anzeige der Analysewerte.
+*  **UI-Client Integration**: Fertigstellung des API-Clients zur sauberen Kommunikation mit dem Server.
+*  **Logo & UI Fixes**: Kleinere visuelle Korrekturen an der Benutzeroberfläche.
+
+== Meilensteine und Projektziele
+
+=== Abgeschlossene Meilensteine
+
+[cols="2,3,1"]
+|===
+| Meilenstein | Beschreibung | Status
+
+| KI-Analyse fertig implementiert und trainiert
+| Training des Modells mit dem Datensatz abgeschlossen
+|  Abgeschlossen
+
+
+|===
+
+== Fazit und Ausblick
+
+=== Erreichte Ziele
+
+Das Projektteam hat im April 2026 folgende Fortschritte gemacht:
+
+* **20+** Commits mit wesentlichen funktionalen Erweiterungen.
+* Erfolgreiche Integration des KI-Modells in die Live-Analyse.
+* Erhebliche Verbesserung der Performance und des Deployments durch Docker.
+
+=== Nächste Schritte
+
+1. **Testen**: Intensive Tests der Erkennungsgenauigkeit.
+2. **UI Verfeinerung**: Datei-Upload-Funktionalität optimieren.
+3. **Dokumentation**: Vervollständigung der technischen Dokumentation.

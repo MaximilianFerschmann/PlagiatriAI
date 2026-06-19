@@ -6,4 +6,6 @@ sqlalchemy
 starlette
 pydantic
 pandas
-scikit-learn
+scikit-learn==1.8.0
+python-docx
+python-multipart
