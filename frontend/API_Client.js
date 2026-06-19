@@ -24,3 +24,34 @@ export async function getAnalyse(text) {
     }
     return result;
 }
+
+export async function getAnalyseFile(file) {
+    let result = null;
+    const apiUrl = "/api/uploadFile";
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+        const response = await fetch(apiUrl, {
+            method: "POST",
+            body: formData   // Content-Type wird vom Browser inkl. boundary gesetzt
+        });
+
+        if (!response.ok) {
+            // FastAPI liefert Fehler als { detail: "..." }
+            let msg = `HTTP Fehler! Status: ${response.status}`;
+            try {
+                const errBody = await response.json();
+                if (errBody && errBody.detail) msg = errBody.detail;
+            } catch (_) { /* kein JSON-Body */ }
+            throw new Error(msg);
+        }
+
+        result = await response.json();
+    } catch (err) {
+        console.error("Fehler beim Hochladen der Datei:", err);
+        throw err;
+    }
+    return result;
+}
