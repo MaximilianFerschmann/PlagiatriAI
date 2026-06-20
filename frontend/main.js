@@ -1,8 +1,14 @@
 import { getAnalyse, getAnalyseFile } from './API_Client.js';
 
-// Aktiver Tab und aktuell gewählte Datei merken
 let currentTab = 'text';
 let selectedFile = null;
+let selectedLang = 'auto';
+
+window.selectLang = function(btn) {
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedLang = btn.dataset.lang;
+}
 
 window.switchTab = function(t, el) {
   currentTab = t;
@@ -85,8 +91,8 @@ window.analyse = async function() {
     prog.classList.remove('show');
     try {
       const data = currentTab === 'file'
-        ? await getAnalyseFile(selectedFile)
-        : await getAnalyse(text);
+        ? await getAnalyseFile(selectedFile, selectedLang)
+        : await getAnalyse(text, selectedLang);
       showResults(data);
     } catch (e) {
       err.textContent = 'Fehler beim Verbinden mit dem Backend: ' + e.message;
@@ -104,11 +110,14 @@ function showResults(data) {
     return;
   }
 
-  // Scores (auf eine Nachkommastelle gerundet)
   const ai    = Number(data.ai_score ?? 0);
   const human = Number(data.human_score ?? (100 - ai));
   document.getElementById('sOrig').textContent = human.toFixed(1) + '%';
   document.getElementById('sAI').textContent   = ai.toFixed(1) + '%';
+
+  const langNames = { de: 'Deutsch', en: 'English' };
+  const lang = data.detected_lang || 'en';
+  document.getElementById('resLang').textContent = `Modell: ${langNames[lang] || lang}`;
 
   // Heatmap (Backend liefert fertiges HTML mit <span class="hi/md">)
   const heat = document.getElementById('heatText');

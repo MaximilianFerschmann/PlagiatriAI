@@ -59,9 +59,13 @@
         <input type="file" id="fileIn" accept=".txt,.docx" style="display:none" onchange="filePicked(this)">
         <p id="fileLabel" style="margin-top:10px;font-size:12px;font-family:var(--mono);color:var(--muted)"></p>
       </div>
-      <div class="chips">
-        <label class="chip on" onclick="this.classList.toggle('on')"><span class="dot"></span>Plagiatprüfung</label>
-        <label class="chip" onclick="this.classList.toggle('on')"><span class="dot"></span>Embeddings</label>
+      <div class="lang-select">
+        <span class="lang-label">Sprache</span>
+        <div class="lang-btns">
+          <button class="lang-btn active" data-lang="auto" onclick="selectLang(this)">Auto</button>
+          <button class="lang-btn" data-lang="de" onclick="selectLang(this)">Deutsch</button>
+          <button class="lang-btn" data-lang="en" onclick="selectLang(this)">English</button>
+        </div>
       </div>
       <div class="prog-wrap" id="prog">
         <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
@@ -76,7 +80,10 @@
 
   <div class="results" id="results">
     <div class="res-header">
-      <span class="res-label">Ergebnis</span>
+      <div class="res-header-top">
+        <span class="res-label">Ergebnis</span>
+        <span class="res-lang" id="resLang"></span>
+      </div>
       <div class="scores">
         <div class="score-item"><div class="score-val" id="sOrig">—</div><div class="score-lbl">Original</div></div>
         <div class="score-item"><div class="score-val" id="sAI">—</div><div class="score-lbl">KI-generiert</div></div>

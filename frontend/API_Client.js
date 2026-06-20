@@ -1,57 +1,40 @@
-export async function getAnalyse(text) {
-    let result = null;
-    // URL anpassen falls nötig (z.B. http://localhost:8000/api/getAnalyse)
-    // Bei nginx-Proxy im Docker-Verbund bleibt es /api/...
-    const apiUrl = "/api/getAnalyse"; 
-    
-    try {
-        const response = await fetch(apiUrl, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ text: text })
-        });
-        
-        if (!response.ok) {
-            throw new Error(`HTTP Fehler! Status: ${response.status}`);
-        }
-        
-        result = await response.json();
-    } catch (err) {
-        console.error("Fehler beim Abrufen der Analyse:", err);
-        throw err;
+export async function getAnalyse(text, lang = "auto") {
+    const response = await fetch("/api/getAnalyse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, lang })
+    });
+
+    if (!response.ok) {
+        let msg = `HTTP Fehler! Status: ${response.status}`;
+        try {
+            const errBody = await response.json();
+            if (errBody?.detail) msg = errBody.detail;
+        } catch (_) {}
+        throw new Error(msg);
     }
-    return result;
+
+    return response.json();
 }
 
-export async function getAnalyseFile(file) {
-    let result = null;
-    const apiUrl = "/api/uploadFile";
-
+export async function getAnalyseFile(file, lang = "auto") {
     const formData = new FormData();
     formData.append("file", file);
 
-    try {
-        const response = await fetch(apiUrl, {
-            method: "POST",
-            body: formData   // Content-Type wird vom Browser inkl. boundary gesetzt
-        });
+    const url = `/api/uploadFile?lang=${encodeURIComponent(lang)}`;
+    const response = await fetch(url, {
+        method: "POST",
+        body: formData
+    });
 
-        if (!response.ok) {
-            // FastAPI liefert Fehler als { detail: "..." }
-            let msg = `HTTP Fehler! Status: ${response.status}`;
-            try {
-                const errBody = await response.json();
-                if (errBody && errBody.detail) msg = errBody.detail;
-            } catch (_) { /* kein JSON-Body */ }
-            throw new Error(msg);
-        }
-
-        result = await response.json();
-    } catch (err) {
-        console.error("Fehler beim Hochladen der Datei:", err);
-        throw err;
+    if (!response.ok) {
+        let msg = `HTTP Fehler! Status: ${response.status}`;
+        try {
+            const errBody = await response.json();
+            if (errBody?.detail) msg = errBody.detail;
+        } catch (_) {}
+        throw new Error(msg);
     }
-    return result;
+
+    return response.json();
 }
