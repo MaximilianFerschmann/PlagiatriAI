@@ -21,6 +21,22 @@ services:
     networks:
       - PlagiatriAI
 
+  # ── Daten-Loader (einmalig) ─────────────────────────────────
+  init:
+    build: ./Database_setUp
+    container_name: PlagiatriAI_Init
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: "MyPass123!"
+      DB_NAME: plagiatriai
+      # ANTHROPIC_API_KEY: ""   # optional: für generate_de_ai.py
+    depends_on:
+      - mysql
+    networks:
+      - PlagiatriAI
+
   # ── Python Backend ─────────────────────────────────────────
   backend:
     build: ./backend

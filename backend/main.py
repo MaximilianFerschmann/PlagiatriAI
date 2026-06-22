@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 # Add current directory to sys.path
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from model import load_model, MODEL_PATH, get_engine
+from model import load_models, get_engine
 
 # ════════════════════════════════════════════════════════════════
 # CONSTANTS
@@ -48,10 +48,33 @@ app.add_middleware(
 
 
 # ════════════════════════════════════════════════════════════════
+# LANGUAGE DETECTION
+# ════════════════════════════════════════════════════════════════
+_DE_WORDS = frozenset([
+    "der", "die", "das", "und", "ist", "ein", "eine", "nicht", "sich", "mit",
+    "auf", "für", "von", "werden", "den", "dem", "des", "auch", "nach", "wie",
+    "aber", "noch", "kann", "sind", "wird", "hat", "haben", "oder", "dass",
+    "es", "ich", "wir", "sie", "er", "zum", "zur", "bei", "über", "aus",
+    "wenn", "diese", "dieser", "dieses", "einem", "einer", "durch", "können",
+    "sehr", "hier", "mehr", "dann", "nur", "schon", "vor", "zwischen",
+])
+
+
+def detect_language(text: str) -> str:
+    words = re.findall(r'\b[a-zäöüß]+\b', text.lower())
+    if not words:
+        return "en"
+    de_count = sum(1 for w in words if w in _DE_WORDS)
+    ratio = de_count / len(words)
+    return "de" if ratio > 0.08 else "en"
+
+
+# ════════════════════════════════════════════════════════════════
 # DATA MODELS
 # ════════════════════════════════════════════════════════════════
 class AnalyseRequest(BaseModel):
     text: str = Field(..., min_length=1, description="Text zum Analysieren")
+    lang: str = Field("auto", description="Sprache: 'de', 'en' oder 'auto'")
 
 
 class SimilarityMatch(BaseModel):
@@ -64,30 +87,28 @@ class AnalysisResponse(BaseModel):
     human_score: float = Field(..., ge=0, le=100, description="Mensch-Wahrscheinlichkeit in %")
     heatmap_text: str
     burstiness: float = Field(..., description="Debug: Burstiness-Score")
+    detected_lang: str = Field(..., description="Erkannte oder gewählte Sprache (de/en)")
 
 
 # ════════════════════════════════════════════════════════════════
 # GLOBAL STATE
 # ════════════════════════════════════════════════════════════════
-vectorizer = None
-clf = None
+models = {}
 engine = get_engine()
 
 
 def init_model():
-    """Initialisiere Modell beim Startup."""
-    global vectorizer, clf
-
-    if os.path.exists(MODEL_PATH):
-        try:
-            vectorizer, clf = load_model()
-            logger.info("✓ Modell erfolgreich geladen")
-        except Exception as e:
-            logger.error(f"✗ Fehler beim Laden des Modells: {e}")
-            vectorizer, clf = None, None
-    else:
-        logger.warning(f"⚠ Modelldatei nicht gefunden: {MODEL_PATH}")
-        vectorizer, clf = None, None
+    """Initialisiere sprachspezifische Modelle beim Startup."""
+    global models
+    try:
+        models = load_models()
+        if models:
+            logger.info(f"✓ Modelle geladen: {list(models.keys())}")
+        else:
+            logger.warning("⚠ Keine Modelldateien gefunden")
+    except Exception as e:
+        logger.error(f"✗ Fehler beim Laden der Modelle: {e}")
+        models = {}
 
 
 @app.on_event("startup")
@@ -192,18 +213,7 @@ def generate_heatmap(input_text: str) -> str:
 # ════════════════════════════════════════════════════════════════
 # MAIN ANALYSIS ENDPOINT
 # ════════════════════════════════════════════════════════════════
-def run_analysis(text: str) -> dict:
-    """
-    Analysiere Text auf KI-generierte Inhalte.
-
-    Gemeinsame Logik für den Text- und den Datei-Endpoint.
-
-    Returns:
-        ai_score: KI-Wahrscheinlichkeit (0-100%)
-        human_score: Mensch-Wahrscheinlichkeit (0-100%)
-        burstiness: Satzlängen-Variation (für Debugging)
-        heatmap_text: HTML mit Highlights
-    """
+def run_analysis(text: str, lang: str = "auto") -> dict:
     text = text.strip()
 
     if not text:
@@ -212,67 +222,51 @@ def run_analysis(text: str) -> dict:
             detail="Kein Text zum Analysieren bereitgestellt"
         )
 
-    logger.info(f"Analysiere Text ({len(text)} Zeichen)")
+    if lang == "auto":
+        lang = detect_language(text)
+    lang = lang if lang in ("de", "en") else "en"
+
+    logger.info(f"Analysiere Text ({len(text)} Zeichen, Sprache={lang})")
 
     try:
-        # ════ SCHRITT 1: Burstiness berechnen ════
         burstiness = calculate_burstiness(text)
-        logger.debug(f"Burstiness: {burstiness}")
 
-        # ════ SCHRITT 2: KI-Score mit Modell berechnen ════
+        vectorizer, clf = models.get(lang, (None, None))
+
         if vectorizer is not None and clf is not None:
-            # Lange Eingaben in Passagen zerlegen und KI-Wahrscheinlichkeit
-            # mitteln -> passt zur Trainingsverteilung (kurze Passagen).
             passages = split_passages(text)
             x = vectorizer.transform(passages)
 
-            # Prediction & Probability
             try:
-                proba = float(clf.predict_proba(x)[:, 1].mean())  # mittlere KI-Wahrscheinlichkeit
-                logger.debug(f"Modell proba ({len(passages)} Passagen): {proba:.4f}")
+                proba = float(clf.predict_proba(x)[:, 1].mean())
             except Exception as e:
                 logger.warning(f"Fehler bei predict_proba: {e}")
                 pred = int(clf.predict(x)[0])
                 proba = 0.8 if pred == 1 else 0.2
-                logger.debug(f"Fallback proba: {proba}")
 
-            # ════ SCORE BERECHNUNG ════
-            # WICHTIG: Logik korrekt!
-            # - proba (0-1): Wahrscheinlichkeit für KI vom Modell
-            # - burstiness (0-∞): Variation in Satzlängen
-            # - Niedrige burstiness = KI-ähnlich
-            # - Hohe burstiness = natürlich
+            natural_score = min(1.0, burstiness)
+            ai_from_model = proba
+            ai_from_burstiness = 1 - natural_score
 
-            natural_score = min(1.0, burstiness)  # Cap bei 1.0
-            ai_from_model = proba  # 0-1
-            ai_from_burstiness = 1 - natural_score  # 0-1
-
-            # Kombinieren: 70% Modell, 30% Burstiness
             ai_probability = (MODEL_WEIGHT * ai_from_model) + (BURSTINESS_WEIGHT * ai_from_burstiness)
-
-            logger.debug(f"KI von Modell: {ai_from_model:.4f}")
-            logger.debug(f"KI von Burstiness: {ai_from_burstiness:.4f}")
-            logger.debug(f"Kombiniert: {ai_probability:.4f}")
-
         else:
-            logger.warning("Modell nicht geladen, verwende Fallback (nur Burstiness)")
+            logger.warning(f"Kein Modell für [{lang}], verwende Fallback (nur Burstiness)")
             natural_score = min(1.0, burstiness)
             ai_probability = 1 - natural_score
 
-        # ════ SCHRITT 4: Heatmap generieren ════
         heatmap_text = generate_heatmap(text)
 
-        # ════ SCHRITT 5: Scores normalisieren (0-100) ════
         ai_score = round(ai_probability * 100, 2)
         human_score = round(100 - ai_score, 2)
 
-        logger.info(f"✓ Analyse fertig: KI={ai_score}%, Mensch={human_score}%")
+        logger.info(f"✓ Analyse fertig [{lang}]: KI={ai_score}%, Mensch={human_score}%")
 
         return {
             "ai_score": ai_score,
             "human_score": human_score,
             "burstiness": burstiness,
             "heatmap_text": heatmap_text,
+            "detected_lang": lang,
         }
 
     except HTTPException:
@@ -337,17 +331,12 @@ def extract_text_from_file(filename: str, content: bytes) -> str:
 @app.post("/api/getAnalyse", response_model=AnalysisResponse)
 def analyse(request: AnalyseRequest) -> dict:
     """Analysiere eingegebenen Text auf KI-generierte Inhalte."""
-    return run_analysis(request.text)
+    return run_analysis(request.text, request.lang)
 
 
 @app.post("/api/uploadFile", response_model=AnalysisResponse)
-async def analyse_file(file: UploadFile = File(...)) -> dict:
-    """
-    Analysiere eine hochgeladene Datei (.txt oder .docx) auf KI-Inhalte.
-
-    Die Text-Extraktion passiert im Backend, damit für beide Formate
-    nur ein Analyse-Pfad existiert.
-    """
+async def analyse_file(file: UploadFile = File(...), lang: str = "auto") -> dict:
+    """Analysiere eine hochgeladene Datei (.txt oder .docx) auf KI-Inhalte."""
     filename = file.filename or ""
     ext = os.path.splitext(filename)[1].lower()
 
@@ -366,7 +355,7 @@ async def analyse_file(file: UploadFile = File(...)) -> dict:
 
     logger.info(f"Datei empfangen: {filename} ({len(content)} Bytes)")
     text = extract_text_from_file(filename, content)
-    return run_analysis(text)
+    return run_analysis(text, lang)
 
 
 # ════════════════════════════════════════════════════════════════
@@ -377,7 +366,7 @@ def health_check():
     """Check API health."""
     return {
         "status": "healthy",
-        "model_loaded": vectorizer is not None and clf is not None,
+        "models_loaded": list(models.keys()),
         "api_version": "1.0.0"
     }
 
