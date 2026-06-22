@@ -14,11 +14,11 @@ from db import SampleWriter
 CAP = int(os.getenv("PAN_CAP", "3000"))                 # Gesamt-Passagen
 MAX_CHUNKS_PER_DOC = int(os.getenv("PAN_PER_DOC", "3"))  # Diversität statt Masse
 
-# Database_setUp/ -> ../../ == PycharmProjects/
 ROOT = Path(__file__).resolve().parent.parent.parent
+DATA_DIR = Path(os.getenv("PAN_DATA_DIR", str(ROOT)))
 CORPORA = [
-    ROOT / "pan-plagiarism-corpus-2011",
-    ROOT / "pan-plagiarism-corpus-2011_part2",
+    DATA_DIR / "pan-plagiarism-corpus-2011",
+    DATA_DIR / "pan-plagiarism-corpus-2011_part2",
 ]
 
 

@@ -109,7 +109,11 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 .step{display:flex;align-items:stretch;border-bottom:1px solid var(--border)}
 .step:last-child{border-bottom:none}
 .step-num-col{padding:20px 24px;font-family:var(--mono);font-size:11px;color:var(--subtle);min-width:56px;border-right:1px solid var(--border);display:flex;align-items:flex-start;background:var(--surface2)}
-.step-content{padding:20px 24px;background:var(--surface)}
+.step-content{
+  padding:20px 24px;
+  background:var(--surface);
+  width: 100%;
+}
 .step-title{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px}
 .step-desc{font-size:13px;color:var(--muted)}
 
