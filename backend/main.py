@@ -183,33 +183,54 @@ def calculate_burstiness(text: str) -> float:
 # ════════════════════════════════════════════════════════════════
 # HEATMAP GENERATION
 # ════════════════════════════════════════════════════════════════
-def generate_heatmap(input_text: str) -> str:
-    """
-    Generiere HTML-Heatmap mit farbigen Highlights.
+AI_SENTENCE_THRESHOLD = 0.5  # Ab wann ein Satz als KI-verdächtig gilt
 
-    - Rote Highlights (hi): Lange Sätze (>15 Wörter)
-    - Orange Highlights (md): Kurze Sätze (3-5 Wörter)
-    - Normal: Sätze mittlerer Länge
+def generate_heatmap(input_text: str, lang: str) -> str:
     """
-    sentences = re.split(r'([.!?]+\s*)', input_text)
+    Generiere HTML-Heatmap basierend auf ML-Konfidenz pro Satz.
+
+    - Rot (hi): Satz wurde vom Modell als KI-generiert eingestuft (proba > 0.65)
+    - Normal: Satz klingt menschlich
+    """
+    vectorizer, clf = models.get(lang, (None, None))
+    # Sätze + zugehörige Satzzeichen trennen
+    parts = re.split(r'([.!?]+\s*)', input_text)
     html_text = ""
 
-    for i in range(0, len(sentences) - 1, 2):
-        sentence = sentences[i]
-        punctuation = sentences[i + 1] if i + 1 < len(sentences) else ""
+    for i in range(0, len(parts) - 1, 2):
+        sentence = parts[i].strip()
+        punctuation = parts[i + 1] if i + 1 < len(parts) else ""
 
-        word_count = len(sentence.split())
+        if not sentence:
+            html_text += punctuation
+            continue
 
-        if word_count > LONG_SENTENCE_THRESHOLD:
-            html_text += f'<span class="hi">{sentence}</span>{punctuation}'
-        elif SHORT_SENTENCE_THRESHOLD > word_count > 0:
-            html_text += f'<span class="md">{sentence}</span>{punctuation}'
+        # Satz zu kurz für sinnvolle Analyse → nicht markieren
+        if len(sentence.split()) < 4:
+            html_text += f"{sentence}{punctuation}"
+            continue
+
+        try:
+            x = vectorizer.transform([sentence])
+            proba = float(clf.predict_proba(x)[0][1])
+        except Exception as e:
+            logger.warning(f"Heatmap: Fehler bei Satz-Analyse: {e}")
+            html_text += f"{sentence}{punctuation}"
+            continue
+
+        if proba > AI_SENTENCE_THRESHOLD:
+            # Intensität der Rotfärbung je nach Konfidenz (65%–100% → leicht bis stark)
+            intensity = int((proba - AI_SENTENCE_THRESHOLD) / (1 - AI_SENTENCE_THRESHOLD) * 255)
+            color = f"rgba(255, {255 - intensity}, {255 - intensity}, 0.4)"
+            html_text += (
+                f'<span class="hi" style="background-color:{color}" '
+                f'title="KI-Konfidenz: {round(proba * 100)}%">'
+                f'{sentence}</span>{punctuation}'
+            )
         else:
-            html_text += f'{sentence}{punctuation}'
+            html_text += f"{sentence}{punctuation}"
 
     return html_text if html_text else input_text
-
-
 # ════════════════════════════════════════════════════════════════
 # MAIN ANALYSIS ENDPOINT
 # ════════════════════════════════════════════════════════════════
@@ -254,7 +275,7 @@ def run_analysis(text: str, lang: str = "auto") -> dict:
             natural_score = min(1.0, burstiness)
             ai_probability = 1 - natural_score
 
-        heatmap_text = generate_heatmap(text)
+        heatmap_text = generate_heatmap(text, lang)
 
         ai_score = round(ai_probability * 100, 2)
         human_score = round(100 - ai_score, 2)

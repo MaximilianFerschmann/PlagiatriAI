@@ -1,0 +1,164 @@
+= Monatsbericht Juni PlagiatriAI
+:author: Maximilian Ferschmann
+:date: Juni 2026
+:doctype: article
+:toc: left
+:toc-title: Inhaltsverzeichnis
+:toclevels: 3
+:numbered:
+:icons: font
+:imagesdir: ./
+:experimental:
+
+== Zusammenfassung
+
+* Projektleiter: Maximilian Ferschmann
+* Projektteam: Daniel Schachner, Benjamin Huskic-Santic
+
+Dieser Bericht dokumentiert die Fortschritte des Schulprojekts PlagiatriAI für den Monat Juni 2026. Der Schwerpunkt lag auf der Erweiterung des KI-Modells um deutschsprachige Texterkennung, der Vorbereitung des Trainingsdatensatzes sowie der Fertigstellung der Datei-Upload-Funktionalität im Frontend. Zusätzlich wurden mehrere UI-Verbesserungen von Benjamin Huskic-Santic durchgeführt.
+
+=== Projektübersicht
+
+Das PlagiatriAI-Projekt ist eine Anwendung zur Plagiatserkennung und -analyse mit folgenden Kernkomponenten:
+
+* Backend-API für Plagiaterkennung
+* Frontend-Benutzeroberfläche
+* Machine-Learning-Modell für Analysefunktionen
+* Datenbankinfrastruktur für Datenverwaltung
+
+---
+
+== Zeiterfassung und Leistungen
+
+=== Gesamtarbeitszeit
+
+image::Übersicht_Juni.png[Zeiterfassungs-Dashboard, 800, align=center]
+
+== Team-Aktivitäten
+
+=== Team-Übersicht
+
+image::Übersicht_Personen_Juni.png[Team-Aktivitäten, 800, align=center]
+
+==== Benjamin Huskic-Santic
+* **Aktivitäten**: Wiederherstellung fehlenden Inhalts in den Feature-Card in der Features-Sektion, Hinzufügen der fehlenden Ablauf-Sektion (`#how`) und Copyright-Jahr im Footer auf 2026 korrigiert.
+
+==== Maximilian Ferschmann
+* **Aktivitäten**: Erweiterung des Modells auf Deutsch/Englisch, Vorbereitung und Laden aller Trainingsdatensätze, Fertigstellung der Backend-Routen für Datei-Upload, Generierung deutscher KI-Textdaten mittels Claude API und Claude Code, Frontend Datei-Upload und Ergebnis-Ausgabe implementiert, gitignore aktualisiert.
+
+==== Daniel Schachner
+* **Aktivitäten**: Keine Commits im Juni erfasst.
+
+---
+
+== Git-Commit-Verlauf und Entwicklungsfortschritt
+
+=== Repository-Historie
+
+[source,text]
+----
+6278202 - 2026-06-21 : Vermisste features nachgefügt
+e43d4cb - 2026-06-19 : Merge pull request #7 from MaximilianFerschmann/feature
+5045493 - 2026-06-19 : Deutsche KI auffüllen. Wird von Claude api und claude code generiert.
+6bc9594 - 2026-06-19 : load all datasets everything ready for training
+c60ceff - 2026-06-19 : updated gitignore
+0d252c6 - 2026-06-19 : Model und Main.py fertig für Datei-Upload backendrouten vollständig fertig. Model für Deutsch und englische texte bereit zum Trainieren des Datensatzes
+e55c8c6 - 2026-06-19 : Frontend Datei upload und result set ausgabe fertig
+----
+
+---
+
+=== Implementierte Features
+
+==== Backend-Implementierung (Juni)
+
+* **Datei-Upload Backend-Routen**: Vollständige Implementierung der API-Endpunkte für den Datei-Upload im Backend (`main.py`).
+* **Mehrsprachiges Modell**: Erweiterung des KI-Modells auf die Unterstützung von deutschen und englischen Texten.
+* **Datensatz-Vorbereitung**: Laden und Vorbereiten aller Trainings- und Testdatensätze; System bereit für das Training.
+* **Deutsche KI-Textgenerierung**: Automatisierte Befüllung des deutschen KI-Datensatzes via Claude API und Claude Code.
+* **Gitignore-Aktualisierung**: Bereinigung der versionierten Dateien.
+
+==== Frontend-Implementierung (Juni)
+
+* **Datei-Upload**: Vollständige Implementierung der Datei-Upload-Funktionalität im Frontend.
+* **Feature-Cards wiederhergestellt**: Fehlender Inhalt in Feature-Cards in der Features-Sektion ergänzt und Nummerierung korrigiert.
+* **Ablauf-Sektion hinzugefügt**: Fehlende `#how` Sektion mit drei Schritten implementiert, sodass der Navigations-Button "Ablauf" korrekt funktioniert.
+* **Copyright-Jahr korrigiert**: Footer-Text von © 2025 auf © 2026 aktualisiert.
+
+== Meilensteine und Projektziele
+
+=== Abgeschlossene Meilensteine
+
+[cols="2,3,1"]
+|===
+| Meilenstein | Beschreibung | Status
+
+| Datei-Upload (Frontend & Backend)
+| Nutzer können Dateien hochladen; Backend-Routen vollständig implementiert
+| Abgeschlossen
+
+| Mehrsprachiges KI-Modell
+| Modell unterstützt nun deutsche und englische Texte
+| Abgeschlossen
+
+| Datensatz-Vorbereitung
+| Alle Datensätze geladen und bereit für das Training
+| Abgeschlossen
+
+| Deutsche KI-Textgenerierung
+| Automatisierte Datengenerierung via Claude API/Claude Code
+| Abgeschlossen
+
+| UI-Verbesserungen
+| Fehlende Sektionen und Feature-Cards ergänzt, Copyright korrigiert
+| Abgeschlossen
+
+|===
+
+== Technischer Stack
+
+=== Frontend
+
+* **HTML/CSS/JavaScript**: Benutzeroberfläche mit Datei-Upload, Ablauf-Sektion und vollständigen Feature-Cards
+* **main.js**: Clientseitige Logik inkl. Datei-Upload-Handler und Sprachauswahl
+* **index.html**: Hauptseite mit korrekter Navigation und vollständigem Inhalt
+* **style.css**: Styling inkl. `lang-select`, `lang-btn` und `how`-Sektion
+
+=== Backend
+
+* **Python**: Server-Implementierung (`main.py`)
+* **model.py**: Mehrsprachiges KI-Modell (Deutsch/Englisch)
+* **requirements.txt**: Python-Abhängigkeiten
+
+=== KI & Datengenerierung
+
+* **Claude API / Claude Code**: Automatisierte Generierung deutscher KI-Texte für den Trainingsdatensatz
+
+=== Datenbank
+
+* **Database_Setup.yml**: Datenbank-Konfiguration
+* Struktur für Plagiaterkennung und Datenverwaltung
+
+=== Versionskontrolle
+
+* **Git**: Repository-Management mit Pull Request #7 und #8 (feature → main)
+* **.gitignore**: Aktualisiert und bereinigt
+
+== Fazit und Ausblick
+
+=== Erreichte Ziele
+
+Das Projektteam hat im Juni 2026 folgende Fortschritte gemacht:
+
+* **7+ Commits** mit wesentlichen funktionalen Erweiterungen und UI-Fixes.
+* Vollständige Implementierung der Datei-Upload-Funktionalität (Frontend + Backend).
+* Erweiterung des KI-Modells auf Mehrsprachigkeit (Deutsch und Englisch).
+* Trainingsdatensatz vollständig vorbereitet und bereit für den nächsten Trainingslauf.
+* Vollständige Wiederherstellung der fehlenden UI-Sektionen und Navigation.
+
+=== Nächste Schritte
+
+1. **KI-Training**: Modell mit dem erweiterten, mehrsprachigen Datensatz trainieren.
+2. **Testen**: Intensive Tests der Erkennungsgenauigkeit für deutsche und englische Texte.
+3. **UI-Verfeinerung**: Feinschliff der Ergebnisdarstellung nach Datei-Upload.
+4. **Dokumentation**: Vervollständigung der technischen Dokumentation.
