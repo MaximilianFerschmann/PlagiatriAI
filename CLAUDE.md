@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-PlagiatriAI is a web-based AI text detection tool (German: "Plagiats- und Text-Authentizitäts-Checker"). It classifies text as human-written or AI-generated using a combination of TF-IDF-based ML classification and burstiness analysis. The project is bilingual (German/English) — both the UI and the training data.
+PlagiatriAI is a web-based AI text detection tool (German: "Plagiats- und Text-Authentizitäts-Checker"). It classifies text as human-written or AI-generated using a combination of hashed n-gram ML classification (`HashingVectorizer`, no IDF weighting) and burstiness analysis. The project is bilingual (German/English) — both the UI and the training data.
 
 ## Architecture
 
@@ -15,8 +15,8 @@ PlagiatriAI is a web-based AI text detection tool (German: "Plagiats- und Text-A
 
 ### Backend (`backend/`)
 - `main.py` — FastAPI app with two analysis endpoints: `POST /api/getAnalyse` (JSON text) and `POST /api/uploadFile` (.txt/.docx). Combines ML model probability with burstiness score (sentence length variation) to produce an AI/human percentage. Splits long inputs into ~220-word passages to match training distribution.
-- `model.py` — Incremental training pipeline using `SGDClassifier` + `HashingVectorizer` (unigram+bigram, 2^18 features). Trains via `partial_fit` in chunks from MySQL. 15% hold-out test split by `id % 100`. Run directly (`python model.py`) to retrain and save `model.pkl`.
-- `model.pkl` — serialized vectorizer + classifier, loaded at startup.
+- `model.py` — Incremental training pipeline using `SGDClassifier` + `HashingVectorizer` (unigram+bigram, 2^18 features). Trains via `partial_fit` in chunks from MySQL. 15% hold-out test split by `id % 100`. Trains **one model per language** (`de`, `en`). Run directly (`python model.py`) to retrain and save `model_de.pkl` / `model_en.pkl`.
+- `model_de.pkl`, `model_en.pkl` — serialized vectorizer + classifier per language, loaded at startup via `load_models()` (path configurable with `MODEL_DIR`).
 
 ### Frontend (`frontend/`)
 - Vanilla HTML/CSS/JS (no framework, no build step). `API_Client.js` exports `getAnalyse()` and `getAnalyseFile()` using the Fetch API through the nginx proxy.

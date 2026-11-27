@@ -189,7 +189,7 @@ def generate_heatmap(input_text: str, lang: str) -> str:
     """
     Generiere HTML-Heatmap basierend auf ML-Konfidenz pro Satz.
 
-    - Rot (hi): Satz wurde vom Modell als KI-generiert eingestuft (proba > 0.65)
+    - Rot (hi): Satz wurde vom Modell als KI-generiert eingestuft (proba > AI_SENTENCE_THRESHOLD, aktuell 0.5)
     - Normal: Satz klingt menschlich
     """
     vectorizer, clf = models.get(lang, (None, None))
@@ -219,7 +219,7 @@ def generate_heatmap(input_text: str, lang: str) -> str:
             continue
 
         if proba > AI_SENTENCE_THRESHOLD:
-            # Intensität der Rotfärbung je nach Konfidenz (65%–100% → leicht bis stark)
+            # Intensität der Rotfärbung je nach Konfidenz (Schwellwert–100% → leicht bis stark)
             intensity = int((proba - AI_SENTENCE_THRESHOLD) / (1 - AI_SENTENCE_THRESHOLD) * 255)
             color = f"rgba(255, {255 - intensity}, {255 - intensity}, 0.4)"
             html_text += (
